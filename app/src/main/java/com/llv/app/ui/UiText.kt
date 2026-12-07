@@ -346,11 +346,25 @@ object UiText {
         Lang.ZH to "錯 %1\$d 次以上",
         Lang.ZH_HANS to "错 %1\$d 次以上"
     )
-    val CORRECTED_MIN = mapOf(
-        Lang.EN to "Corrected %1\$d+ times",
-        Lang.JA to "%1\$d 回以上修正済み",
-        Lang.ZH to "更正 %1\$d 次",
-        Lang.ZH_HANS to "更正 %1\$d 次"
+    val CORRECT_FILTER = mapOf(
+        Lang.EN to "Correct over", Lang.JA to "正解超過",
+        Lang.ZH to "正確超過", Lang.ZH_HANS to "正确超过"
+    )
+    val TIMES_UNIT = mapOf(
+        Lang.EN to "times", Lang.JA to "回",
+        Lang.ZH to "次", Lang.ZH_HANS to "次"
+    )
+    val WRONG_CORRECT_ADJ = mapOf(
+        Lang.EN to "Adjust by total correct",
+        Lang.JA to "総正解回数で補正",
+        Lang.ZH to "包含總正確次數修正",
+        Lang.ZH_HANS to "包含总正确次数修正"
+    )
+    val CORRECT_WRONG_ADJ = mapOf(
+        Lang.EN to "Adjust by total wrong",
+        Lang.JA to "総誤答回数で補正",
+        Lang.ZH to "包含總錯誤次數修正",
+        Lang.ZH_HANS to "包含总错误次数修正"
     )
     val QUIZ_ALL = mapOf(
         Lang.EN to "Quiz: all words",

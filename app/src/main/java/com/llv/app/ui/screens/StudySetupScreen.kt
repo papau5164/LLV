@@ -1,5 +1,6 @@
 package com.llv.app.ui.screens
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
@@ -20,6 +21,7 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material3.Button
 import androidx.compose.material3.CenterAlignedTopAppBar
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -107,56 +109,49 @@ fun StudySetupScreen(
             }
             Spacer(Modifier.height(20.dp))
 
-            // ---- 常錯字篩選 ----
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    UiText.t(UiText.WRONG_FILTER),
-                    style = MaterialTheme.typography.titleSmall,
-                    modifier = Modifier.weight(1f)
-                )
-                Switch(
-                    checked = state.frequentWrongOnly,
-                    onCheckedChange = { state.frequentWrongOnly = it }
-                )
-            }
-            if (state.frequentWrongOnly) {
-                Spacer(Modifier.height(8.dp))
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
+            // ---- 常錯字篩選：錯 N 次以上＋勾選「包含總正確次數修正」 ----
+            FilterSection(
+                label = UiText.t(UiText.WRONG_FILTER),
+                checked = state.frequentWrongOnly,
+                onCheckedChange = { state.frequentWrongOnly = it },
+                stepperContent = {
                     Text(
                         UiText.t(UiText.WRONG_MIN, state.wrongMin),
-                        style = MaterialTheme.typography.bodyMedium,
-                        modifier = Modifier.weight(1f)
+                        style = MaterialTheme.typography.bodyMedium
                     )
-                    Stepper(
-                        value = "${state.wrongMin}",
-                        onMinus = { if (state.wrongMin > 1) state.wrongMin-- },
-                        onPlus = { if (state.wrongMin < 99) state.wrongMin++ }
-                    )
-                }
-                Spacer(Modifier.height(8.dp))
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        // 更正次數＝後來對的次數−錯誤次數；0＝不套用此條件
-                        UiText.t(UiText.CORRECTED_MIN, state.correctedMin),
-                        style = MaterialTheme.typography.bodyMedium,
-                        modifier = Modifier.weight(1f)
-                    )
-                    Stepper(
-                        value = "${state.correctedMin}",
-                        onMinus = { if (state.correctedMin > 0) state.correctedMin-- },
-                        onPlus = { if (state.correctedMin < 99) state.correctedMin++ }
-                    )
-                }
-            }
+                },
+                onMinus = { if (state.wrongMin > 1) state.wrongMin-- },
+                onPlus = { if (state.wrongMin < 99) state.wrongMin++ },
+                checkboxLabel = UiText.t(UiText.WRONG_CORRECT_ADJ),
+                checkboxChecked = state.wrongUseCorrectAdj,
+                onCheckboxChange = { state.wrongUseCorrectAdj = it }
+            )
+            Spacer(Modifier.height(12.dp))
+
+            // ---- 正確超過 X 次＋勾選「包含總錯誤次數修正」 ----
+            FilterSection(
+                label = UiText.t(UiText.CORRECT_FILTER),
+                checked = state.correctOverOnly,
+                onCheckedChange = { state.correctOverOnly = it },
+                stepperContent = {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            "${state.correctMin}",
+                            style = MaterialTheme.typography.bodyMedium
+                        )
+                        Spacer(Modifier.width(4.dp))
+                        Text(
+                            UiText.t(UiText.TIMES_UNIT),
+                            style = MaterialTheme.typography.bodyMedium
+                        )
+                    }
+                },
+                onMinus = { if (state.correctMin > 0) state.correctMin-- },
+                onPlus = { if (state.correctMin < 99) state.correctMin++ },
+                checkboxLabel = UiText.t(UiText.CORRECT_WRONG_ADJ),
+                checkboxChecked = state.correctUseWrongAdj,
+                onCheckboxChange = { state.correctUseWrongAdj = it }
+            )
             Spacer(Modifier.height(20.dp))
 
             // ---- 目前選擇的總單字量 ----
@@ -194,8 +189,15 @@ fun StudySetupScreen(
                     style = MaterialTheme.typography.bodyMedium,
                     modifier = Modifier.weight(1f)
                 )
-                Stepper(
-                    value = "$effectiveQuiz",
+                CounterStepper(
+                    content = {
+                        Text(
+                            "$effectiveQuiz",
+                            style = MaterialTheme.typography.bodyLarge,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.width(48.dp)
+                        )
+                    },
                     onMinus = {
                         if (effectiveQuiz > 1) state.quizCount = effectiveQuiz - 1
                     },
@@ -217,9 +219,65 @@ fun StudySetupScreen(
     }
 }
 
-/** 數字增減器：[−] 數字 [+] */
+/** 過濾項：開關＋增減器；展開時顯示「修正」勾選（勾選欄在增減器後面）。 */
 @Composable
-private fun Stepper(value: String, onMinus: () -> Unit, onPlus: () -> Unit) {
+private fun FilterSection(
+    label: String,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+    stepperContent: @Composable () -> Unit,
+    onMinus: () -> Unit,
+    onPlus: () -> Unit,
+    checkboxLabel: String,
+    checkboxChecked: Boolean,
+    onCheckboxChange: (Boolean) -> Unit
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            label,
+            style = MaterialTheme.typography.titleSmall,
+            modifier = Modifier.weight(1f)
+        )
+        Switch(checked = checked, onCheckedChange = onCheckedChange)
+    }
+    if (checked) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(start = 12.dp, top = 6.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            CounterStepper(content = stepperContent, onMinus = onMinus, onPlus = onPlus)
+            Spacer(Modifier.width(12.dp))
+            Row(
+                modifier = Modifier
+                    .weight(1f)
+                    .clickable { onCheckboxChange(!checkboxChecked) },
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Checkbox(
+                    checked = checkboxChecked,
+                    onCheckedChange = onCheckboxChange
+                )
+                Text(
+                    checkboxLabel,
+                    style = MaterialTheme.typography.bodySmall
+                )
+            }
+        }
+    }
+}
+
+/** 增減器：[−] 內容 [+] */
+@Composable
+private fun CounterStepper(
+    content: @Composable () -> Unit,
+    onMinus: () -> Unit,
+    onPlus: () -> Unit
+) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         IconButton(onClick = onMinus, modifier = Modifier.size(32.dp)) {
             Icon(
@@ -228,12 +286,7 @@ private fun Stepper(value: String, onMinus: () -> Unit, onPlus: () -> Unit) {
                 modifier = Modifier.size(18.dp)
             )
         }
-        Text(
-            value,
-            style = MaterialTheme.typography.bodyLarge,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.width(48.dp)
-        )
+        content()
         IconButton(onClick = onPlus, modifier = Modifier.size(32.dp)) {
             Icon(
                 Icons.Default.Add,

@@ -61,13 +61,22 @@ class AppState(context: Context) {
     /** 錯 ○ 次以上。 */
     var wrongMin by mutableStateOf(2)
 
-    /** 更正 ○ 次（0＝不套用此條件）；更正次數＝lateCorrect − wrong。 */
-    var correctedMin by mutableStateOf(0)
+    /** 常錯字：是否包含總正確次數修正（勾選時改比對 wrong − correct）。 */
+    var wrongUseCorrectAdj by mutableStateOf(false)
+
+    /** 正確超過 ○ 次篩選開關。 */
+    var correctOverOnly by mutableStateOf(false)
+
+    /** 正確超過 ○ 次（嚴格大於）。 */
+    var correctMin by mutableStateOf(5)
+
+    /** 正確篩選：是否包含總錯誤次數修正（勾選時改比對 correct − wrong）。 */
+    var correctUseWrongAdj by mutableStateOf(false)
 
     /** 隨機測驗數量（-1＝全部）。 */
     var quizCount by mutableStateOf(-1)
 
-    /** 目前題庫：題組（多選聯集；空＝全部）∩ 題目/答案語言完整 ∩ 常錯字篩選。 */
+    /** 目前題庫：題組（多選聯集；空＝全部）∩ 題目/答案語言完整 ∩ 常錯字/正確篩選。 */
     fun studyPool(prompt: Lang, target: Lang): List<Word> {
         val base = if (studyTags.isEmpty()) {
             words
@@ -75,11 +84,15 @@ class AppState(context: Context) {
             words.filter { w -> w.tags.any { it in studyTags } }
         }
         val complete = base.filter { it.isCompleteFor(prompt, target) }
-        if (!frequentWrongOnly) return complete
         return complete.filter { w ->
             val s = statsOf(w.id)
-            s.wrong >= wrongMin &&
-                (correctedMin <= 0 || s.lateCorrect - s.wrong >= correctedMin)
+            // 常錯字：錯 N 次以上；勾選「包含總正確次數修正」時改比對 wrong − correct
+            val wrongOk = !frequentWrongOnly ||
+                (if (wrongUseCorrectAdj) s.wrong - s.correct else s.wrong) >= wrongMin
+            // 正確超過 X 次；勾選「包含總錯誤次數修正」時改比對 correct − wrong
+            val correctOk = !correctOverOnly ||
+                (if (correctUseWrongAdj) s.correct - s.wrong else s.correct) > correctMin
+            wrongOk && correctOk
         }
     }
 
