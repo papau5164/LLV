@@ -14,11 +14,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material3.Button
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.Checkbox
@@ -26,20 +25,24 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Switch
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.llv.app.data.Lang
 import com.llv.app.ui.AppState
 import com.llv.app.ui.UiText
+import kotlin.math.roundToInt
 
 /**
- * 「背單字」設定頁：題組多選＋常錯字篩選＋測驗數量，確認後進入作答頁。
+ * 「背單字」設定頁：題組多選（含全選）＋從未測驗＋常錯字/熟悉字過濾＋此次測驗數量。
  */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
@@ -50,12 +53,16 @@ fun StudySetupScreen(
     onBack: () -> Unit,
     onStudy: () -> Unit
 ) {
-    // 目前題庫（題組∩語言完整∩常錯字篩選），隨設定即時重算
+    // 目前題庫（題組∩語言完整∩過濾條件），隨設定即時重算
     val pool = state.studyPool(promptLang, targetLang)
-    // 隨機測驗數量：-1＝全部；實際上限＝題庫量
+    // 此次測驗數量：-1＝全部；實際顯示值＝clamp 到題庫量
     val effectiveQuiz =
         if (state.quizCount < 0 || state.quizCount > pool.size) pool.size
         else state.quizCount
+    // 互斥：常錯字啟用時，熟悉字反灰無法使用
+    val correctEnabled = !state.frequentWrongOnly
+    val allTagsSelected =
+        state.tags.isNotEmpty() && state.tags.all { it.id in state.studyTags }
 
     Scaffold(
         topBar = {
@@ -79,85 +86,105 @@ fun StudySetupScreen(
                 .padding(16.dp)
                 .verticalScroll(rememberScrollState())
         ) {
-            // ---- 題組多選 ----
-            Text(
-                UiText.t(UiText.SELECT_TAGS),
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(start = 4.dp, bottom = 6.dp)
-            )
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                TagChip(
-                    label = UiText.t(UiText.ALL_WORDS),
-                    selected = state.studyTags.isEmpty(),
-                    onClick = { state.studyTags = emptySet() }
+            // ---- 題組選擇（全選按鈕＋各標籤 chips）----
+            if (state.tags.isNotEmpty()) {
+                Text(
+                    UiText.t(UiText.SELECT_TAGS),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(start = 4.dp, bottom = 6.dp)
                 )
-                state.tags.forEach { tag ->
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    // 全選：點擊全選標籤、再點全部清除（清除＝無選中＝全部單字）
                     TagChip(
-                        label = tag.name(UiText.current),
-                        selected = tag.id in state.studyTags,
+                        label = UiText.t(UiText.SELECT_ALL),
+                        selected = allTagsSelected,
                         onClick = {
                             state.studyTags =
-                                if (tag.id in state.studyTags) state.studyTags - tag.id
-                                else state.studyTags + tag.id
+                                if (allTagsSelected) emptySet()
+                                else state.tags.map { it.id }.toSet()
                         }
                     )
+                    state.tags.forEach { tag ->
+                        TagChip(
+                            label = tag.name(UiText.current),
+                            selected = tag.id in state.studyTags,
+                            onClick = {
+                                state.studyTags =
+                                    if (tag.id in state.studyTags) state.studyTags - tag.id
+                                    else state.studyTags + tag.id
+                            }
+                        )
+                    }
                 }
+                Spacer(Modifier.height(4.dp))
+
+                // 必定加入從未測驗過的單字（不受常錯字/熟悉字過濾影響）
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { state.includeNeverTested = !state.includeNeverTested },
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Checkbox(
+                        checked = state.includeNeverTested,
+                        onCheckedChange = { state.includeNeverTested = it }
+                    )
+                    Text(
+                        UiText.t(UiText.INCLUDE_UNTESTED),
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                }
+                Spacer(Modifier.height(12.dp))
+            }
+
+            // ---- 常錯字：錯 N 次以上＋勾選「包含總正確次數修正」 ----
+            FilterBlock(
+                name = UiText.t(UiText.WRONG_FILTER),
+                checked = state.frequentWrongOnly,
+                onCheckedChange = {
+                    state.frequentWrongOnly = it
+                    // 互斥：啟用常錯字時關閉熟悉字
+                    if (it) state.correctOverOnly = false
+                },
+                prefix = UiText.t(UiText.WRONG_PREFIX),
+                value = state.wrongMin,
+                range = 1..50,
+                onValueChange = { state.wrongMin = it },
+                enabled = true,
+                correctionChecked = state.wrongUseCorrectAdj,
+                onCorrectionChange = { state.wrongUseCorrectAdj = it },
+                correctionLabel = UiText.t(UiText.WRONG_CORRECT_ADJ)
+            )
+            Spacer(Modifier.height(8.dp))
+
+            // ---- 熟悉字：對 N 次以上＋勾選「包含總錯誤次數修正」（常錯字啟用時反灰） ----
+            Column(
+                modifier = Modifier.alpha(if (correctEnabled) 1f else 0.4f)
+            ) {
+                FilterBlock(
+                    name = UiText.t(UiText.CORRECT_FILTER),
+                    checked = state.correctOverOnly && correctEnabled,
+                    onCheckedChange = { state.correctOverOnly = it },
+                    prefix = UiText.t(UiText.CORRECT_PREFIX),
+                    value = state.correctMin,
+                    range = 1..50,
+                    onValueChange = { state.correctMin = it },
+                    enabled = correctEnabled,
+                    correctionChecked = state.correctUseWrongAdj,
+                    onCorrectionChange = { state.correctUseWrongAdj = it },
+                    correctionLabel = UiText.t(UiText.CORRECT_WRONG_ADJ)
+                )
             }
             Spacer(Modifier.height(20.dp))
 
-            // ---- 常錯字篩選：錯 N 次以上＋勾選「包含總正確次數修正」 ----
-            FilterSection(
-                label = UiText.t(UiText.WRONG_FILTER),
-                checked = state.frequentWrongOnly,
-                onCheckedChange = { state.frequentWrongOnly = it },
-                stepperContent = {
-                    Text(
-                        UiText.t(UiText.WRONG_MIN, state.wrongMin),
-                        style = MaterialTheme.typography.bodyMedium
-                    )
-                },
-                onMinus = { if (state.wrongMin > 1) state.wrongMin-- },
-                onPlus = { if (state.wrongMin < 99) state.wrongMin++ },
-                checkboxLabel = UiText.t(UiText.WRONG_CORRECT_ADJ),
-                checkboxChecked = state.wrongUseCorrectAdj,
-                onCheckboxChange = { state.wrongUseCorrectAdj = it }
-            )
-            Spacer(Modifier.height(12.dp))
-
-            // ---- 正確超過 X 次＋勾選「包含總錯誤次數修正」 ----
-            FilterSection(
-                label = UiText.t(UiText.CORRECT_FILTER),
-                checked = state.correctOverOnly,
-                onCheckedChange = { state.correctOverOnly = it },
-                stepperContent = {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(
-                            "${state.correctMin}",
-                            style = MaterialTheme.typography.bodyMedium
-                        )
-                        Spacer(Modifier.width(4.dp))
-                        Text(
-                            UiText.t(UiText.TIMES_UNIT),
-                            style = MaterialTheme.typography.bodyMedium
-                        )
-                    }
-                },
-                onMinus = { if (state.correctMin > 0) state.correctMin-- },
-                onPlus = { if (state.correctMin < 99) state.correctMin++ },
-                checkboxLabel = UiText.t(UiText.CORRECT_WRONG_ADJ),
-                checkboxChecked = state.correctUseWrongAdj,
-                onCheckboxChange = { state.correctUseWrongAdj = it }
-            )
-            Spacer(Modifier.height(20.dp))
-
-            // ---- 目前選擇的總單字量 ----
+            // ---- 目前選擇的總單字量（字體放大）----
             Text(
                 UiText.t(UiText.POOL_COUNT, pool.size),
-                style = MaterialTheme.typography.titleMedium,
+                style = MaterialTheme.typography.headlineSmall,
                 color = MaterialTheme.colorScheme.primary
             )
             if (pool.isEmpty()) {
@@ -178,32 +205,27 @@ fun StudySetupScreen(
             }
             Spacer(Modifier.height(20.dp))
 
-            // ---- 隨機測驗數量 ----
+            // ---- 此次測驗選出 X 個（滑動＋打字輸入）----
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    if (state.quizCount < 0) UiText.t(UiText.QUIZ_ALL)
-                    else UiText.t(UiText.QUIZ_COUNT, effectiveQuiz),
-                    style = MaterialTheme.typography.bodyMedium,
+                    UiText.t(UiText.QUIZ_PREFIX),
+                    style = MaterialTheme.typography.bodyMedium
+                )
+                Spacer(Modifier.width(8.dp))
+                SliderNumberInput(
+                    value = effectiveQuiz,
+                    range = 1..maxOf(1, pool.size),
+                    onValueChange = { state.quizCount = it },
+                    enabled = pool.isNotEmpty(),
                     modifier = Modifier.weight(1f)
                 )
-                CounterStepper(
-                    content = {
-                        Text(
-                            "$effectiveQuiz",
-                            style = MaterialTheme.typography.bodyLarge,
-                            textAlign = TextAlign.Center,
-                            modifier = Modifier.width(48.dp)
-                        )
-                    },
-                    onMinus = {
-                        if (effectiveQuiz > 1) state.quizCount = effectiveQuiz - 1
-                    },
-                    onPlus = {
-                        if (effectiveQuiz < pool.size) state.quizCount = effectiveQuiz + 1
-                    }
+                Spacer(Modifier.width(4.dp))
+                Text(
+                    UiText.t(UiText.QUIZ_UNIT),
+                    style = MaterialTheme.typography.bodyMedium
                 )
             }
             Spacer(Modifier.height(24.dp))
@@ -219,80 +241,120 @@ fun StudySetupScreen(
     }
 }
 
-/** 過濾項：開關＋增減器；展開時顯示「修正」勾選（勾選欄在增減器後面）。 */
+/**
+ * 過濾項區塊：
+ * 第1列＝過濾勾選＋名稱＋（啟用時）修正勾選；第2列＝前綴＋滑動條＋數字輸入＋「次以上」。
+ */
 @Composable
-private fun FilterSection(
-    label: String,
+private fun FilterBlock(
+    name: String,
     checked: Boolean,
     onCheckedChange: (Boolean) -> Unit,
-    stepperContent: @Composable () -> Unit,
-    onMinus: () -> Unit,
-    onPlus: () -> Unit,
-    checkboxLabel: String,
-    checkboxChecked: Boolean,
-    onCheckboxChange: (Boolean) -> Unit
+    prefix: String,
+    value: Int,
+    range: IntRange,
+    onValueChange: (Int) -> Unit,
+    enabled: Boolean,
+    correctionChecked: Boolean,
+    onCorrectionChange: (Boolean) -> Unit,
+    correctionLabel: String
 ) {
     Row(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically
     ) {
+        Checkbox(
+            enabled = enabled,
+            checked = checked,
+            onCheckedChange = onCheckedChange
+        )
         Text(
-            label,
+            name,
             style = MaterialTheme.typography.titleSmall,
             modifier = Modifier.weight(1f)
         )
-        Switch(checked = checked, onCheckedChange = onCheckedChange)
-    }
-    if (checked) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(start = 12.dp, top = 6.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            CounterStepper(content = stepperContent, onMinus = onMinus, onPlus = onPlus)
-            Spacer(Modifier.width(12.dp))
+        if (checked && enabled) {
             Row(
-                modifier = Modifier
-                    .weight(1f)
-                    .clickable { onCheckboxChange(!checkboxChecked) },
+                modifier = Modifier.clickable { onCorrectionChange(!correctionChecked) },
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Checkbox(
-                    checked = checkboxChecked,
-                    onCheckedChange = onCheckboxChange
+                    checked = correctionChecked,
+                    onCheckedChange = onCorrectionChange
                 )
                 Text(
-                    checkboxLabel,
+                    correctionLabel,
                     style = MaterialTheme.typography.bodySmall
                 )
             }
         }
     }
+    if (checked) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(start = 16.dp, top = 4.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            if (prefix.isNotBlank()) {
+                Text(
+                    prefix,
+                    style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier.padding(end = 4.dp)
+                )
+            }
+            SliderNumberInput(
+                value = value,
+                range = range,
+                onValueChange = onValueChange,
+                enabled = enabled,
+                modifier = Modifier.weight(1f)
+            )
+            Text(
+                UiText.t(UiText.OR_MORE),
+                style = MaterialTheme.typography.bodyMedium,
+                modifier = Modifier.padding(start = 4.dp)
+            )
+        }
+    }
 }
 
-/** 增減器：[−] 內容 [+] */
+/** 數字輸入列：滑動條＋數字打字框（clamp 到 range）。 */
 @Composable
-private fun CounterStepper(
-    content: @Composable () -> Unit,
-    onMinus: () -> Unit,
-    onPlus: () -> Unit
+private fun SliderNumberInput(
+    value: Int,
+    range: IntRange,
+    onValueChange: (Int) -> Unit,
+    enabled: Boolean = true,
+    modifier: Modifier = Modifier
 ) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        IconButton(onClick = onMinus, modifier = Modifier.size(32.dp)) {
-            Icon(
-                Icons.Default.Remove,
-                contentDescription = null,
-                modifier = Modifier.size(18.dp)
+    Row(
+        modifier = modifier,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        if (range.last > range.first) {
+            Slider(
+                enabled = enabled,
+                modifier = Modifier.weight(1f),
+                value = value.coerceIn(range).toFloat(),
+                onValueChange = { onValueChange(it.roundToInt().coerceIn(range)) },
+                valueRange = range.first.toFloat()..range.last.toFloat(),
+                steps = range.last - range.first - 1
             )
+            Spacer(Modifier.width(8.dp))
         }
-        content()
-        IconButton(onClick = onPlus, modifier = Modifier.size(32.dp)) {
-            Icon(
-                Icons.Default.Add,
-                contentDescription = null,
-                modifier = Modifier.size(18.dp)
-            )
-        }
+        OutlinedTextField(
+            enabled = enabled,
+            value = "$value",
+            onValueChange = { s ->
+                // 只接受數字；輸入中清空則維持原值
+                val n = s.filter { it.isDigit() }.toIntOrNull()
+                if (n != null) onValueChange(n.coerceIn(range))
+            },
+            singleLine = true,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+            textStyle = MaterialTheme.typography.bodyMedium.copy(textAlign = TextAlign.Center),
+            modifier = Modifier.width(64.dp)
+        )
     }
 }

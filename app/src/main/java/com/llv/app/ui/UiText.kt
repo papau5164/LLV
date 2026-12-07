@@ -340,19 +340,33 @@ object UiText {
         Lang.ZH to "常錯字",
         Lang.ZH_HANS to "常错字"
     )
-    val WRONG_MIN = mapOf(
-        Lang.EN to "Wrong %1\$d+ times",
-        Lang.JA to "%1\$d 回以上誤った",
-        Lang.ZH to "錯 %1\$d 次以上",
-        Lang.ZH_HANS to "错 %1\$d 次以上"
+    val WRONG_PREFIX = mapOf(
+        Lang.EN to "", Lang.JA to "", Lang.ZH to "錯", Lang.ZH_HANS to "错"
+    )
+    val CORRECT_PREFIX = mapOf(
+        Lang.EN to "", Lang.JA to "", Lang.ZH to "對", Lang.ZH_HANS to "对"
+    )
+    val OR_MORE = mapOf(
+        Lang.EN to "times or more",
+        Lang.JA to "回以上",
+        Lang.ZH to "次以上",
+        Lang.ZH_HANS to "次以上"
+    )
+    val SELECT_ALL = mapOf(
+        Lang.EN to "All", Lang.JA to "すべて",
+        Lang.ZH to "全選", Lang.ZH_HANS to "全选"
+    )
+    val INCLUDE_UNTESTED = mapOf(
+        Lang.EN to "Always include never-tested words",
+        Lang.JA to "未テストの単語を必ず含める",
+        Lang.ZH to "必定加入從未測驗過的單字",
+        Lang.ZH_HANS to "必定加入从未测验过的单词"
     )
     val CORRECT_FILTER = mapOf(
-        Lang.EN to "Correct over", Lang.JA to "正解超過",
-        Lang.ZH to "正確超過", Lang.ZH_HANS to "正确超过"
-    )
-    val TIMES_UNIT = mapOf(
-        Lang.EN to "times", Lang.JA to "回",
-        Lang.ZH to "次", Lang.ZH_HANS to "次"
+        Lang.EN to "Familiar words filter",
+        Lang.JA to "習得単語ロジック",
+        Lang.ZH to "熟悉字",
+        Lang.ZH_HANS to "熟悉字"
     )
     val WRONG_CORRECT_ADJ = mapOf(
         Lang.EN to "Adjust by total correct",
@@ -366,17 +380,15 @@ object UiText {
         Lang.ZH to "包含總錯誤次數修正",
         Lang.ZH_HANS to "包含总错误次数修正"
     )
-    val QUIZ_ALL = mapOf(
-        Lang.EN to "Quiz: all words",
-        Lang.JA to "テスト：全単語",
-        Lang.ZH to "隨機測驗：全部",
-        Lang.ZH_HANS to "随机测验：全部"
+    val QUIZ_PREFIX = mapOf(
+        Lang.EN to "Pick",
+        Lang.JA to "今回テストで",
+        Lang.ZH to "此次測驗選出",
+        Lang.ZH_HANS to "此次测验选出"
     )
-    val QUIZ_COUNT = mapOf(
-        Lang.EN to "Quiz %1\$d random",
-        Lang.JA to "ランダム %1\$d 語テスト",
-        Lang.ZH to "隨機測驗 %1\$d 個",
-        Lang.ZH_HANS to "随机测验 %1\$d 个"
+    val QUIZ_UNIT = mapOf(
+        Lang.EN to "words", Lang.JA to "語",
+        Lang.ZH to "個", Lang.ZH_HANS to "个"
     )
     val START_QUIZ = mapOf(
         Lang.EN to "Start quiz", Lang.JA to "テスト開始",

@@ -54,6 +54,9 @@ class AppState(context: Context) {
     /** 題組選擇（多選；空集合＝全部單字）。僅記憶體狀態，不持久化。 */
     var studyTags: Set<Long> by mutableStateOf(emptySet())
 
+    /** 必定加入從未測驗過的單字（不受常錯字/熟悉字過濾影響）。 */
+    var includeNeverTested by mutableStateOf(false)
+
     // ---- 背單字設定（「背單字」設定頁使用）----
     /** 常錯字篩選開關。 */
     var frequentWrongOnly by mutableStateOf(false)
@@ -84,14 +87,17 @@ class AppState(context: Context) {
             words.filter { w -> w.tags.any { it in studyTags } }
         }
         val complete = base.filter { it.isCompleteFor(prompt, target) }
+        if (!frequentWrongOnly && !correctOverOnly) return complete
         return complete.filter { w ->
             val s = statsOf(w.id)
+            // 勾選「必定加入從未測驗過的單字」：無答題紀錄者直接納入
+            if (includeNeverTested && s.total == 0) return@filter true
             // 常錯字：錯 N 次以上；勾選「包含總正確次數修正」時改比對 wrong − correct
             val wrongOk = !frequentWrongOnly ||
                 (if (wrongUseCorrectAdj) s.wrong - s.correct else s.wrong) >= wrongMin
-            // 正確超過 X 次；勾選「包含總錯誤次數修正」時改比對 correct − wrong
+            // 熟悉字：對 N 次以上；勾選「包含總錯誤次數修正」時改比對 correct − wrong
             val correctOk = !correctOverOnly ||
-                (if (correctUseWrongAdj) s.correct - s.wrong else s.correct) > correctMin
+                (if (correctUseWrongAdj) s.correct - s.wrong else s.correct) >= correctMin
             wrongOk && correctOk
         }
     }
