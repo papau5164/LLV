@@ -9,12 +9,14 @@ import com.llv.app.ui.screens.EditScreen
 import com.llv.app.ui.screens.HomeScreen
 import com.llv.app.ui.screens.ListScreen
 import com.llv.app.ui.screens.StudyScreen
+import com.llv.app.ui.screens.TagManageScreen
 
 object Routes {
     const val HOME = "home"
     const val STUDY = "study/{prompt}/{target}"
     const val LIST = "list"
     const val EDIT = "edit/{id}"
+    const val TAGS = "tags"
 
     fun study(prompt: Lang, target: Lang) = "study/${prompt.name}/${target.name}"
     fun edit(id: Long) = "edit/$id"
@@ -32,7 +34,8 @@ fun LLVApp() {
                 onStudy = { prompt, target ->
                     navController.navigate(Routes.study(prompt, target))
                 },
-                onList = { navController.navigate(Routes.LIST) }
+                onList = { navController.navigate(Routes.LIST) },
+                onManageTags = { navController.navigate(Routes.TAGS) }
             )
         }
         composable(Routes.STUDY) { backStack ->
@@ -50,7 +53,8 @@ fun LLVApp() {
                 state = appState,
                 onBack = { navController.popBackStack() },
                 onAdd = { navController.navigate(Routes.edit(-1L)) },
-                onEdit = { id -> navController.navigate(Routes.edit(id)) }
+                onEdit = { id -> navController.navigate(Routes.edit(id)) },
+                onManageTags = { navController.navigate(Routes.TAGS) }
             )
         }
         composable(Routes.EDIT) { backStack ->
@@ -58,6 +62,12 @@ fun LLVApp() {
             EditScreen(
                 state = appState,
                 wordId = id,
+                onBack = { navController.popBackStack() }
+            )
+        }
+        composable(Routes.TAGS) {
+            TagManageScreen(
+                state = appState,
                 onBack = { navController.popBackStack() }
             )
         }

@@ -6,8 +6,8 @@ import org.json.JSONObject
 
 /**
  * JSON 檔案持久化（內部儲存）。
- * v2 格式：{ "version": 2, "words": [ { "id": 1, "forms": { "en": {"text":..,"reading":..}, ... } } ] }
- * 舊版 v1（每語言一直列欄位）會自動轉換為 v2。
+ * v3 格式：{ "version": 3, "words": [ { "id": 1001, "forms": { "en": {"text":..,"reading":..}, ... }, "tags": [1] } ] }
+ * v2（無 tags）／v1（每語言一直列欄位）會自動升級；升級時移除舊 40 種子單字（id 1~40）並種入旅遊 100 單。
  */
 class WordRepository(context: Context) {
 
@@ -20,18 +20,34 @@ class WordRepository(context: Context) {
             return seeded
         }
         val raw = file.readText()
-        val words = runCatching {
-            if (raw.trimStart().startsWith("[")) parseLegacy(raw) else parseV2(raw)
-        }.getOrElse { SeedWords.list().toMutableList() }
-        // 遷移：內建單字缺語言/讀音時從 SeedWords 比對補上（用戶自建單字不動）
-        if (migrateFromSeed(words)) save(words)
+        val parsed = runCatching {
+            if (raw.trimStart().startsWith("[")) parseLegacy(raw) to 1 else parseV3(raw)
+        }.getOrElse { SeedWords.list().toMutableList() to 3 }
+        val words = parsed.first
+        val version = parsed.second
+
+        var changed = false
+        if (version < 3) {
+            // 一次性升級：移除舊種子單字（id 1~40）、種入新旅遊種子（id 1001~1100）
+            val before = words.size
+            words.removeAll { it.id in 1L..40L }
+            if (words.size != before) changed = true
+            val existingIds = words.map { it.id }.toSet()
+            SeedWords.list().filter { it.id !in existingIds }.forEach { words.add(it) }
+            changed = true
+        }
+        // 遷移：內建單字（同 id）缺語言/讀音時從 SeedWords 補上（用戶自建單字不動）
+        if (migrateFromSeed(words)) changed = true
+        if (changed) save(words)
         return words
     }
 
-    /** v2 格式解析。 */
-    private fun parseV2(raw: String): MutableList<Word> {
-        val arr = JSONObject(raw).getJSONArray("words")
-        return MutableList(arr.length()) { i ->
+    /** v3 格式解析（相容 v2：無 tags 欄位時補空集合）。回傳 (單字列表, 檔案版本)。 */
+    private fun parseV3(raw: String): Pair<MutableList<Word>, Int> {
+        val root = JSONObject(raw)
+        val version = root.optInt("version", 2)
+        val arr = root.getJSONArray("words")
+        val words = MutableList(arr.length()) { i ->
             val o = arr.getJSONObject(i)
             val formsObj = o.optJSONObject("forms") ?: JSONObject()
             val forms = HashMap<Lang, WordForm>()
@@ -42,8 +58,12 @@ class WordRepository(context: Context) {
                     reading = f.optString("reading", "")
                 )
             }
-            Word(id = o.getLong("id"), forms = forms)
+            val tags = o.optJSONArray("tags")
+                ?.let { a -> (0 until a.length()).map { a.getLong(it) }.toSet() }
+                ?: emptySet()
+            Word(id = o.getLong("id"), forms = forms, tags = tags)
         }
+        return words to version
     }
 
     /** v1 舊格式（每語言一直列欄位）→ 轉成 forms map。 */
@@ -64,17 +84,13 @@ class WordRepository(context: Context) {
         }
     }
 
-    /** 從 SeedWords 補齊缺漏的語言/讀音（只比對內建單字：id＋英文相符）。回傳是否有修改。 */
+    /** 從 SeedWords 補齊缺漏的語言/讀音（只比對同 id 的內建單字，不覆蓋用戶編輯）。回傳是否有修改。 */
     private fun migrateFromSeed(words: MutableList<Word>): Boolean {
-        val seeds = SeedWords.list()
-        val byId = seeds.associateBy { it.id }
-        val byEn = seeds.associateBy { it.text(Lang.EN).lowercase() }
+        val byId = SeedWords.list().associateBy { it.id }
         var migrated = false
         for (i in words.indices) {
             val w = words[i]
-            val seed = byId[w.id]?.takeIf { it.text(Lang.EN).equals(w.text(Lang.EN), ignoreCase = true) }
-                ?: byEn[w.text(Lang.EN).lowercase()]
-            if (seed == null) continue
+            val seed = byId[w.id] ?: continue
             var forms: HashMap<Lang, WordForm>? = null
             var changed = false
             Lang.entries.forEach { lang ->
@@ -108,15 +124,18 @@ class WordRepository(context: Context) {
                         .put("reading", form.reading)
                 )
             }
+            val tagsArr = JSONArray()
+            w.tags.forEach { tagsArr.put(it) }
             arr.put(
                 JSONObject()
                     .put("id", w.id)
                     .put("forms", formsObj)
+                    .put("tags", tagsArr)
             )
         }
         file.writeText(
             JSONObject()
-                .put("version", 2)
+                .put("version", 3)
                 .put("words", arr)
                 .toString()
         )

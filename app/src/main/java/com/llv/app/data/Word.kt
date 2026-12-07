@@ -29,12 +29,42 @@ enum class Lang(
 data class WordForm(val text: String = "", val reading: String = "")
 
 /**
+ * 標籤（題組）：如「旅遊」「職場」。名稱多語系（隨 App 語系顯示）。
+ * 多對多設計：標籤不複製單字，單字只存所屬標籤 id 集合。
+ */
+data class Tag(
+    val id: Long,
+    val names: Map<Lang, String>,
+    val builtIn: Boolean = false
+) {
+    /** 顯示名稱：目前語系 → 英文 → 任何非空名稱。 */
+    fun name(lang: Lang): String =
+        names[lang]?.takeIf { it.isNotBlank() }
+            ?: names[Lang.EN]?.takeIf { it.isNotBlank() }
+            ?: names.values.firstOrNull { it.isNotBlank() }
+            ?: ""
+}
+
+/** 內建標籤 id（SeedTags 與種子單字共用）。 */
+const val TRAVEL_TAG_ID = 1L
+
+/** 單一單字的答題統計（正確/錯誤次數＋最後學習時間，留間隔重複伏筆）。 */
+data class WordStats(
+    val correct: Int = 0,
+    val wrong: Int = 0,
+    val lastStudied: Long = 0L
+) {
+    val total: Int get() = correct + wrong
+}
+
+/**
  * 單字：每种语言对应一个 WordForm（文字＋讀音），資料驅動。
- * 新增語言時不必修改 Word 結構。
+ * 新增語言時不必修改 Word 結構。tags＝所屬標籤 id 集合（多對多）。
  */
 data class Word(
     val id: Long,
-    val forms: Map<Lang, WordForm>
+    val forms: Map<Lang, WordForm>,
+    val tags: Set<Long> = emptySet()
 ) {
     fun text(lang: Lang): String = forms[lang]?.text?.trim() ?: ""
     fun reading(lang: Lang): String = forms[lang]?.reading?.trim() ?: ""

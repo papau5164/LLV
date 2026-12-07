@@ -2,6 +2,7 @@ package com.llv.app.ui.screens
 
 import android.speech.tts.TextToSpeech
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -79,9 +80,9 @@ fun StudyScreen(
     targetLang: Lang,
     onBack: () -> Unit
 ) {
-    // 牌堆：只收入「題目語言＋答案語言都有資料」的完整單字，洗牌一次
-    var deck by remember(promptLang, targetLang) {
-        mutableStateOf(state.words.filter { it.isCompleteFor(promptLang, targetLang) }.shuffled())
+    // 牌堆：所選題組（多選；空＝全部）∩「題目語言＋答案語言都有資料」，洗牌一次
+    var deck by remember(promptLang, targetLang, state.studyTags) {
+        mutableStateOf(filteredDeck(state, promptLang, targetLang).shuffled())
     }
     var index by remember { mutableIntStateOf(0) }
     var revealed by remember { mutableStateOf(false) }
@@ -159,11 +160,13 @@ fun StudyScreen(
                 .padding(16.dp)
         ) {
             if (deck.isEmpty()) {
-                Text(
-                    UiText.t(
-                        if (state.words.isEmpty()) UiText.NO_WORDS else UiText.NO_COMPLETE_WORDS
-                    )
-                )
+                val emptyMsg = when {
+                    state.words.isEmpty() -> UiText.NO_WORDS
+                    state.studyTags.isNotEmpty() &&
+                        state.words.none { w -> w.tags.any { it in state.studyTags } } -> UiText.NO_TAG_WORDS
+                    else -> UiText.NO_COMPLETE_WORDS
+                }
+                Text(UiText.t(emptyMsg))
                 return@Column
             }
 
@@ -200,9 +203,7 @@ fun StudyScreen(
                     }
                     OutlinedButton(
                         onClick = {
-                            deck = state.words
-                                .filter { it.isCompleteFor(promptLang, targetLang) }
-                                .shuffled()
+                            deck = filteredDeck(state, promptLang, targetLang).shuffled()
                             index = 0
                             revealed = false
                             results = emptyList()
@@ -243,6 +244,19 @@ fun StudyScreen(
             }
 
             val word = deck[index]
+
+            // 題組名稱（有選題組時顯示在進度條上方）
+            if (state.studyTags.isNotEmpty()) {
+                Text(
+                    deckTitle(state),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.primary,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(bottom = 4.dp)
+                )
+            }
 
             // 新題目出現時自動讀一次題目（答案不另外發音：使用者本來就會母語）
             LaunchedEffect(index, deck) {
@@ -333,7 +347,9 @@ fun StudyScreen(
                 revealed = revealed,
                 soundOn = state.soundEnabled,
                 showReading = state.showReading,
-                showFlags = state.effectiveShowFlags
+                showFlags = state.effectiveShowFlags,
+                tagNames = state.tagNamesOf(word),
+                stats = state.statsOf(word.id)
             ) {
                 // 點擊卡片：一律用題目語言發音（答案不額外發音）
                 speak(word.speechText(promptLang))
@@ -351,6 +367,7 @@ fun StudyScreen(
                 Row(modifier = Modifier.fillMaxWidth()) {
                     Button(
                         onClick = {
+                            state.recordAnswer(word.id, true)
                             results = results + SessionResult(word, true)
                             revealed = false
                             index++
@@ -368,6 +385,7 @@ fun StudyScreen(
                     Spacer(Modifier.width(12.dp))
                     Button(
                         onClick = {
+                            state.recordAnswer(word.id, false)
                             results = results + SessionResult(word, false)
                             revealed = false
                             index++
@@ -388,6 +406,22 @@ fun StudyScreen(
     }
 }
 
+/** 牌堆篩選：所選題組（多選聯集；空集合＝全部單字）∩ 題目/答案語言都完整。 */
+private fun filteredDeck(state: AppState, prompt: Lang, target: Lang): List<Word> {
+    val base = if (state.studyTags.isEmpty()) {
+        state.words
+    } else {
+        state.words.filter { w -> w.tags.any { it in state.studyTags } }
+    }
+    return base.filter { it.isCompleteFor(prompt, target) }
+}
+
+/** 題組標題：單選＝標籤名、多選＝N個標籤。 */
+private fun deckTitle(state: AppState): String = when {
+    state.studyTags.size == 1 -> state.tagName(state.studyTags.first())
+    else -> "${state.studyTags.size} ${UiText.t(UiText.TAGS)}"
+}
+
 @Composable
 private fun FlashCard(
     word: Word,
@@ -397,6 +431,8 @@ private fun FlashCard(
     soundOn: Boolean,
     showReading: Boolean,
     showFlags: Boolean,
+    tagNames: List<String> = emptyList(),
+    stats: com.llv.app.data.WordStats = com.llv.app.data.WordStats(),
     onClick: () -> Unit
 ) {
     val rotation by animateFloatAsState(if (revealed) 180f else 0f, label = "flip")
@@ -468,6 +504,30 @@ private fun FlashCard(
                     mainStyle = MaterialTheme.typography.displaySmall,
                     readingStyle = MaterialTheme.typography.titleMedium
                 )
+                // 答案面才顯示：所屬標籤＋答題統計（題目面保持乾淨）
+                if (tagNames.isNotEmpty() || stats.total > 0) {
+                    Spacer(Modifier.height(6.dp))
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.Center
+                    ) {
+                        if (tagNames.isNotEmpty()) {
+                            Text(
+                                tagNames.joinToString(" · "),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        if (stats.total > 0) {
+                            if (tagNames.isNotEmpty()) Spacer(Modifier.width(8.dp))
+                            Text(
+                                "😄 ${stats.correct}  😓 ${stats.wrong}",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                }
             }
             // 提示文字：貼卡片左側；拉丁文字轉90度、CJK 直寫；有聲綠/靜音紅
             val hintText = if (soundOn) UiText.t(UiText.TAP_TO_SPEAK) else UiText.t(UiText.SILENT_MODE)

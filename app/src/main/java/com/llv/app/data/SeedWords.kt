@@ -1,250 +1,156 @@
 package com.llv.app.data
 
 /**
- * Starter vocabulary (JLPT N5 附近程度的常用單字)。
- * 每种语言一个 WordForm(文字, 讀音)：英文附 KK 音標、日文附假名、繁中附注音、簡中附拼音。
+ * 內建種子單字：旅遊主題 100 單（id 1001～1100），全部歸入「旅遊」標籤。
+ * 每種語言一個 WordForm(文字, 讀音)：英文附 KK 音標、日文附假名、繁中附注音、簡中附拼音。
+ * 選字原則：盡量維持「單一單字」（如 去/go，而非片語）。
  */
 object SeedWords {
+
+    private fun w(
+        id: Long,
+        en: String, enReading: String,
+        ja: String, jaReading: String,
+        zh: String, zhReading: String,
+        sc: String, scReading: String
+    ) = Word(
+        id,
+        mapOf(
+            Lang.EN to WordForm(en, enReading),
+            Lang.JA to WordForm(ja, jaReading),
+            Lang.ZH to WordForm(zh, zhReading),
+            Lang.ZH_HANS to WordForm(sc, scReading)
+        ),
+        tags = setOf(TRAVEL_TAG_ID)
+    )
+
     fun list(): List<Word> = listOf(
-        Word(1, mapOf(
-            Lang.EN to WordForm("water", "ˈwɑtɚ"),
-            Lang.JA to WordForm("水", "みず"),
-            Lang.ZH to WordForm("水", "ㄕㄨㄟˇ"),
-            Lang.ZH_HANS to WordForm("水", "shuǐ")
-        )),
-        Word(2, mapOf(
-            Lang.EN to WordForm("fire", "ˈfaɪɚ"),
-            Lang.JA to WordForm("火", "ひ"),
-            Lang.ZH to WordForm("火", "ㄏㄨㄛˇ"),
-            Lang.ZH_HANS to WordForm("火", "huǒ")
-        )),
-        Word(3, mapOf(
-            Lang.EN to WordForm("dog", "dɔɡ"),
-            Lang.JA to WordForm("犬", "いぬ"),
-            Lang.ZH to WordForm("狗", "ㄍㄡˇ"),
-            Lang.ZH_HANS to WordForm("狗", "gǒu")
-        )),
-        Word(4, mapOf(
-            Lang.EN to WordForm("cat", "kæt"),
-            Lang.JA to WordForm("猫", "ねこ"),
-            Lang.ZH to WordForm("貓", "ㄇㄠ"),
-            Lang.ZH_HANS to WordForm("猫", "māo")
-        )),
-        Word(5, mapOf(
-            Lang.EN to WordForm("eat", "it"),
-            Lang.JA to WordForm("食べる", "たべる"),
-            Lang.ZH to WordForm("吃", "ㄔ"),
-            Lang.ZH_HANS to WordForm("吃", "chī")
-        )),
-        Word(6, mapOf(
-            Lang.EN to WordForm("drink", "drɪŋk"),
-            Lang.JA to WordForm("飲む", "のむ"),
-            Lang.ZH to WordForm("喝", "ㄏㄜ"),
-            Lang.ZH_HANS to WordForm("喝", "hē")
-        )),
-        Word(7, mapOf(
-            Lang.EN to WordForm("sleep", "slip"),
-            Lang.JA to WordForm("寝る", "ねる"),
-            Lang.ZH to WordForm("睡", "ㄕㄨㄟˋ"),
-            Lang.ZH_HANS to WordForm("睡", "shuì")
-        )),
-        Word(8, mapOf(
-            Lang.EN to WordForm("see / watch", "si"),
-            Lang.JA to WordForm("見る", "みる"),
-            Lang.ZH to WordForm("看", "ㄎㄢˋ"),
-            Lang.ZH_HANS to WordForm("看", "kàn")
-        )),
-        Word(9, mapOf(
-            Lang.EN to WordForm("listen", "ˈlɪsən"),
-            Lang.JA to WordForm("聞く", "きく"),
-            Lang.ZH to WordForm("聽", "ㄊㄧㄥ"),
-            Lang.ZH_HANS to WordForm("听", "tīng")
-        )),
-        Word(10, mapOf(
-            Lang.EN to WordForm("buy", "baɪ"),
-            Lang.JA to WordForm("買う", "かう"),
-            Lang.ZH to WordForm("買", "ㄇㄞˇ"),
-            Lang.ZH_HANS to WordForm("买", "mǎi")
-        )),
-        Word(11, mapOf(
-            Lang.EN to WordForm("today", "təˈdeɪ"),
-            Lang.JA to WordForm("今日", "きょう"),
-            Lang.ZH to WordForm("今天", "ㄐㄧㄣ ㄊㄧㄢ"),
-            Lang.ZH_HANS to WordForm("今天", "jīntiān")
-        )),
-        Word(12, mapOf(
-            Lang.EN to WordForm("tomorrow", "təˈmɑroʊ"),
-            Lang.JA to WordForm("明日", "あした"),
-            Lang.ZH to WordForm("明天", "ㄇㄧㄥˊ ㄊㄧㄢ"),
-            Lang.ZH_HANS to WordForm("明天", "míngtiān")
-        )),
-        Word(13, mapOf(
-            Lang.EN to WordForm("yesterday", "ˈjɛstɚdeɪ"),
-            Lang.JA to WordForm("昨日", "きのう"),
-            Lang.ZH to WordForm("昨天", "ㄗㄨㄛˊ ㄊㄧㄢ"),
-            Lang.ZH_HANS to WordForm("昨天", "zuótiān")
-        )),
-        Word(14, mapOf(
-            Lang.EN to WordForm("morning", "ˈmɔrnɪŋ"),
-            Lang.JA to WordForm("朝", "あさ"),
-            Lang.ZH to WordForm("早上", "ㄗㄠˇ ㄕㄤ"),
-            Lang.ZH_HANS to WordForm("早上", "zǎoshang")
-        )),
-        Word(15, mapOf(
-            Lang.EN to WordForm("night", "naɪt"),
-            Lang.JA to WordForm("夜", "よる"),
-            Lang.ZH to WordForm("夜晚", "ㄧㄝˋ ㄨㄢˇ"),
-            Lang.ZH_HANS to WordForm("夜晚", "yèwǎn")
-        )),
-        Word(16, mapOf(
-            Lang.EN to WordForm("friend", "frɛnd"),
-            Lang.JA to WordForm("友達", "ともだち"),
-            Lang.ZH to WordForm("朋友", "ㄆㄥˊ ㄧㄡ"),
-            Lang.ZH_HANS to WordForm("朋友", "péngyou")
-        )),
-        Word(17, mapOf(
-            Lang.EN to WordForm("family", "ˈfæməli"),
-            Lang.JA to WordForm("家族", "かぞく"),
-            Lang.ZH to WordForm("家庭", "ㄐㄧㄚ ㄊㄧㄥˊ"),
-            Lang.ZH_HANS to WordForm("家庭", "jiātíng")
-        )),
-        Word(18, mapOf(
-            Lang.EN to WordForm("school", "skul"),
-            Lang.JA to WordForm("学校", "がっこう"),
-            Lang.ZH to WordForm("學校", "ㄒㄩㄝˊ ㄒㄧㄠˋ"),
-            Lang.ZH_HANS to WordForm("学校", "xuéxiào")
-        )),
-        Word(19, mapOf(
-            Lang.EN to WordForm("teacher", "ˈtitʃɚ"),
-            Lang.JA to WordForm("先生", "せんせい"),
-            Lang.ZH to WordForm("老師", "ㄌㄠˇ ㄕ"),
-            Lang.ZH_HANS to WordForm("老师", "lǎoshī")
-        )),
-        Word(20, mapOf(
-            Lang.EN to WordForm("student", "ˈstudnt"),
-            Lang.JA to WordForm("学生", "がくせい"),
-            Lang.ZH to WordForm("學生", "ㄒㄩㄝˊ ㄕㄥ"),
-            Lang.ZH_HANS to WordForm("学生", "xuésheng")
-        )),
-        Word(21, mapOf(
-            Lang.EN to WordForm("big", "bɪɡ"),
-            Lang.JA to WordForm("大きい", "おおきい"),
-            Lang.ZH to WordForm("大", "ㄉㄚˋ"),
-            Lang.ZH_HANS to WordForm("大", "dà")
-        )),
-        Word(22, mapOf(
-            Lang.EN to WordForm("small", "smɔl"),
-            Lang.JA to WordForm("小さい", "ちいさい"),
-            Lang.ZH to WordForm("小", "ㄒㄧㄠˇ"),
-            Lang.ZH_HANS to WordForm("小", "xiǎo")
-        )),
-        Word(23, mapOf(
-            Lang.EN to WordForm("new", "nu"),
-            Lang.JA to WordForm("新しい", "あたらしい"),
-            Lang.ZH to WordForm("新的", "ㄒㄧㄣ ㄉㄜ"),
-            Lang.ZH_HANS to WordForm("新的", "xīn de")
-        )),
-        Word(24, mapOf(
-            Lang.EN to WordForm("old (used long)", "oʊld"),
-            Lang.JA to WordForm("古い", "ふるい"),
-            Lang.ZH to WordForm("舊的", "ㄐㄧㄡˋ ㄉㄜ"),
-            Lang.ZH_HANS to WordForm("旧的", "jiù de")
-        )),
-        Word(25, mapOf(
-            Lang.EN to WordForm("tasty", "ˈteɪsti"),
-            Lang.JA to WordForm("おいしい", "おいしい"),
-            Lang.ZH to WordForm("好吃", "ㄏㄠˇ ㄔ"),
-            Lang.ZH_HANS to WordForm("好吃", "hǎochī")
-        )),
-        Word(26, mapOf(
-            Lang.EN to WordForm("easy", "ˈizi"),
-            Lang.JA to WordForm("易しい", "やさしい"),
-            Lang.ZH to WordForm("容易的", "ㄖㄨㄥˊ ㄧˋ ㄉㄜ"),
-            Lang.ZH_HANS to WordForm("容易的", "róngyì de")
-        )),
-        Word(27, mapOf(
-            Lang.EN to WordForm("difficult", "ˈdɪfɪkəlt"),
-            Lang.JA to WordForm("難しい", "むずかしい"),
-            Lang.ZH to WordForm("困難的", "ㄎㄨㄣˋ ㄋㄢˊ ㄉㄜ"),
-            Lang.ZH_HANS to WordForm("困难的", "kùnnan de")
-        )),
-        Word(28, mapOf(
-            Lang.EN to WordForm("happy", "ˈhæpi"),
-            Lang.JA to WordForm("嬉しい", "うれしい"),
-            Lang.ZH to WordForm("高興", "ㄍㄠ ㄒㄧㄥˋ"),
-            Lang.ZH_HANS to WordForm("高兴", "gāoxìng")
-        )),
-        Word(29, mapOf(
-            Lang.EN to WordForm("sad", "sæd"),
-            Lang.JA to WordForm("悲しい", "かなしい"),
-            Lang.ZH to WordForm("悲傷", "ㄅㄟ ㄕㄤ"),
-            Lang.ZH_HANS to WordForm("悲伤", "bēishāng")
-        )),
-        Word(30, mapOf(
-            Lang.EN to WordForm("to go", "ɡoʊ"),
-            Lang.JA to WordForm("行く", "いく"),
-            Lang.ZH to WordForm("去", "ㄑㄩˋ"),
-            Lang.ZH_HANS to WordForm("去", "qù")
-        )),
-        Word(31, mapOf(
-            Lang.EN to WordForm("to come", "kʌm"),
-            Lang.JA to WordForm("来る", "くる"),
-            Lang.ZH to WordForm("來", "ㄌㄞˊ"),
-            Lang.ZH_HANS to WordForm("来", "lái")
-        )),
-        Word(32, mapOf(
-            Lang.EN to WordForm("to return home", "hoʊm"),
-            Lang.JA to WordForm("帰る", "かえる"),
-            Lang.ZH to WordForm("回家", "ㄏㄨㄟˊ ㄐㄧㄚ"),
-            Lang.ZH_HANS to WordForm("回家", "huí jiā")
-        )),
-        Word(33, mapOf(
-            Lang.EN to WordForm("to give", "ɡɪv"),
-            Lang.JA to WordForm("上げる", "あげる"),
-            Lang.ZH to WordForm("給", "ㄍㄟˇ"),
-            Lang.ZH_HANS to WordForm("给", "gěi")
-        )),
-        Word(34, mapOf(
-            Lang.EN to WordForm("money", "ˈmʌni"),
-            Lang.JA to WordForm("お金", "おかね"),
-            Lang.ZH to WordForm("錢", "ㄑㄧㄢˊ"),
-            Lang.ZH_HANS to WordForm("钱", "qián")
-        )),
-        Word(35, mapOf(
-            Lang.EN to WordForm("time", "taɪm"),
-            Lang.JA to WordForm("時間", "じかん"),
-            Lang.ZH to WordForm("時間", "ㄕˊ ㄐㄧㄢ"),
-            Lang.ZH_HANS to WordForm("时间", "shíjiān")
-        )),
-        Word(36, mapOf(
-            Lang.EN to WordForm("book", "bʊk"),
-            Lang.JA to WordForm("本", "ほん"),
-            Lang.ZH to WordForm("書", "ㄕㄨ"),
-            Lang.ZH_HANS to WordForm("书", "shū")
-        )),
-        Word(37, mapOf(
-            Lang.EN to WordForm("car", "kɑr"),
-            Lang.JA to WordForm("車", "くるま"),
-            Lang.ZH to WordForm("車", "ㄔㄜ"),
-            Lang.ZH_HANS to WordForm("车", "chē")
-        )),
-        Word(38, mapOf(
-            Lang.EN to WordForm("station", "ˈsteɪʃən"),
-            Lang.JA to WordForm("駅", "えき"),
-            Lang.ZH to WordForm("車站", "ㄔㄜ ㄓㄢˋ"),
-            Lang.ZH_HANS to WordForm("车站", "chēzhàn")
-        )),
-        Word(39, mapOf(
-            Lang.EN to WordForm("mountain", "ˈmaʊntən"),
-            Lang.JA to WordForm("山", "やま"),
-            Lang.ZH to WordForm("山", "ㄕㄢ"),
-            Lang.ZH_HANS to WordForm("山", "shān")
-        )),
-        Word(40, mapOf(
-            Lang.EN to WordForm("rain", "reɪn"),
-            Lang.JA to WordForm("雨", "あめ"),
-            Lang.ZH to WordForm("雨", "ㄩˇ"),
-            Lang.ZH_HANS to WordForm("雨", "yǔ")
-        ))
+        // ---- 交通 Transport ----
+        w(1001, "airport", "ˈɛɚpɔrt", "空港", "くうこう", "機場", "ㄐㄧㄚ ㄔㄤˊ", "机场", "jīchǎng"),
+        w(1002, "airplane", "ˈɛɚpleɪn", "飛行機", "ひこうき", "飛機", "ㄈㄞ ㄐㄧ", "飞机", "fēijī"),
+        w(1003, "train", "treɪn", "電車", "でんしゃ", "火車", "ㄏㄨㄛˇ ㄔㄜ", "火车", "huǒchē"),
+        w(1004, "bus", "bʌs", "バス", "", "公車", "ㄍㄨㄥ ㄔㄜ", "公共汽车", "gōnggòngqìchē"),
+        w(1005, "car", "kɑɚ", "車", "くるま", "汽車", "ㄑㄧˋ ㄔㄜ", "汽车", "qìchē"),
+        w(1006, "taxi", "ˈtæksi", "タクシー", "", "計程車", "ㄐㄧˋ ㄔㄥˊ ㄔㄜ", "出租车", "chūzūchē"),
+        w(1007, "station", "ˈsteɪʃən", "駅", "えき", "車站", "ㄔㄜ ㄓㄢˋ", "车站", "chēzhàn"),
+        w(1008, "ticket", "ˈtɪkɪt", "切符", "きっぷ", "票", "ㄆㄧㄠˋ", "票", "piào"),
+        w(1009, "platform", "ˈplætfɔrm", "ホーム", "", "月台", "ㄩㄝˋ ㄊㄞˊ", "站台", "zhàntái"),
+        w(1010, "reservation", "ˌrɛzɚˈveɪʃən", "予約", "よやく", "預約", "ㄩˋ ㄩㄝ", "预约", "yùyuē"),
+        w(1011, "luggage", "ˈlʌɡɪdʒ", "手荷物", "てもつ", "行李", "ㄒㄧㄥˊ ㄌㄧˇ", "行李", "xíngli"),
+        w(1012, "passport", "ˈpæspɔrt", "パスポート", "", "護照", "ㄏㄨˋ ㄓㄠˋ", "护照", "hùzhào"),
+        // ---- 证件・海關 Documents ----
+        w(1013, "visa", "ˈvizə", "ビザ", "", "簽證", "ㄐㄧㄢ ㄓㄥˋ", "签证", "qiānzhèng"),
+        w(1014, "customs", "ˈkʌstəmz", "税関", "ぜいかん", "海關", "ㄏㄞˇ ㄍㄨㄢ", "海关", "hǎiguān"),
+        w(1015, "map", "mæp", "地図", "ちず", "地圖", "ㄉㄧˋ ㄊㄨˊ", "地图", "dìtú"),
+        w(1016, "photo", "ˈfoʊtoʊ", "写真", "しゃしん", "照片", "ㄓㄠˋ ㄆㄧㄢˋ", "照片", "zhàopiān"),
+        // ---- 住宿 Accommodation ----
+        w(1017, "hotel", "hoʊˈtɛl", "ホテル", "", "飯店", "ㄈㄢˋ ㄉㄧㄢˋ", "酒店", "jiǔdiàn"),
+        w(1018, "room", "rum", "部屋", "へや", "房間", "ㄈㄤˊ ㄐㄧㄢ", "房间", "fángjiān"),
+        w(1019, "key", "ki", "カギ", "", "鑰匙", "ㄧㄠˋ ㄕ", "钥匙", "yàoshi"),
+        w(1020, "shower", "ʃaʊɚ", "シャワー", "", "淋浴", "ㄌㄧㄣˊ ㄩˋ", "淋浴", "línyù"),
+        w(1021, "toilet", "ˈtɔɪlət", "トイレ", "", "洗手間", "ㄒㄧˇ ㄕㄡˇ ㄐㄧㄢ", "厕所", "cèsuǒ"),
+        w(1022, "towel", "ˈtaʊəl", "タオル", "", "毛巾", "ㄇㄠˊ ㄐㄧㄣ", "毛巾", "máojīn"),
+        w(1023, "toothbrush", "ˈtuθbrʌʃ", "歯ブラシ", "はブラシ", "牙刷", "ㄧㄚˊ ㄕㄨㄚˋ", "牙刷", "yáshuā"),
+        w(1024, "elevator", "ˈɛlɛveɪtɚ", "エレベーター", "", "電梯", "ㄉㄧㄢˋ ㄊㄧ", "电梯", "diàntī"),
+        w(1025, "stairs", "stɛɚz", "階段", "かいだん", "樓梯", "ㄌㄡˊ ㄊㄧ", "楼梯", "lóutī"),
+        // ---- 金銭 Money ----
+        w(1026, "money", "ˈmʌni", "お金", "おかね", "錢", "ㄑㄧㄢˊ", "钱", "qián"),
+        w(1027, "cash", "kæʃ", "現金", "げんきん", "現金", "ㄒㄧㄢˋ ㄐㄧㄣ", "现金", "xiànjīn"),
+        w(1028, "exchange", "ɪksˈtʃeɪndʒ", "両替", "りょうがえ", "兌換", "ㄉㄨㄟˋ ㄏㄨㄢˋ", "兑换", "duìhuàn"),
+        w(1029, "bank", "bæŋk", "銀行", "ぎんこう", "銀行", "ㄧㄣˊ ㄏㄤˊ", "银行", "yínháng"),
+        w(1030, "price", "praɪs", "値段", "ねだん", "價格", "ㄐㄧㄚˋ ㄍㄜˊ", "价格", "jiàgé"),
+        w(1031, "cheap", "tʃip", "安", "やすい", "便宜", "ㄆㄧㄢˊ ㄧ", "便宜", "piányi"),
+        w(1032, "expensive", "ɪkˈspɛnsɪv", "高", "たかい", "昂貴", "ㄤˊ ㄍㄨㄟˋ", "昂贵", "ángguì"),
+        w(1033, "free", "fri", "無料", "むりょう", "免費", "ㄇㄧㄢˇ ㄈㄟˋ", "免费", "miǎnfèi"),
+        w(1034, "discount", "ˈdɪskaʊnt", "割引", "わりびき", "折扣", "ㄓㄜˊ ㄎㄡˋ", "折扣", "zhékòu"),
+        w(1035, "tip", "tɪp", "チップ", "", "小費", "ㄒㄧㄠˇ ㄈㄟˋ", "小费", "xiǎofèi"),
+        // ---- 食事 Food ----
+        w(1036, "restaurant", "ˈrɛstərɑnt", "レストラン", "", "餐廳", "ㄘㄢ ㄊㄧㄥ", "餐厅", "cāntīng"),
+        w(1037, "menu", "ˈmɛnju", "メニュー", "", "菜單", "ㄘㄞˋ ㄉㄢ", "菜单", "càidān"),
+        w(1038, "food", "fud", "食べ物", "たべもの", "食物", "ㄕˊ ㄨˋ", "食物", "shíwù"),
+        w(1039, "water", "ˈwɑtɚ", "水", "みず", "水", "ㄕㄨㄟˇ", "水", "shuǐ"),
+        w(1040, "tea", "ti", "お茶", "おちゃ", "茶", "ㄔㄚˊ", "茶", "chá"),
+        w(1041, "coffee", "ˈkɔfi", "コーヒー", "", "咖啡", "ㄎㄚ ㄈㄟ", "咖啡", "kāfēi"),
+        w(1042, "rice", "raɪs", "ご飯", "ごはん", "飯", "ㄈㄢˋ", "饭", "fàn"),
+        w(1043, "meat", "mit", "肉", "にく", "肉", "ㄖㄡˋ", "肉", "ròu"),
+        w(1044, "fish", "fɪʃ", "魚", "さかな", "魚", "ㄩˊ", "鱼", "yú"),
+        w(1045, "vegetable", "ˈvɛdʒtəbl", "野菜", "やさい", "蔬菜", "ㄕㄨ ㄘㄞˋ", "蔬菜", "shūcài"),
+        w(1046, "breakfast", "ˈbrɛkfəst", "朝食", "ちょうしょく", "早餐", "ㄗㄠˇ ㄘㄢ", "早餐", "zāocān"),
+        w(1047, "lunch", "lʌntʃ", "昼食", "ちゅうしょく", "午餐", "ㄨˇ ㄘㄢ", "午餐", "wǔcān"),
+        w(1048, "dinner", "ˈdɪnɚ", "夕食", "ゆうしょく", "晚餐", "ㄨㄢˇ ㄘㄢ", "晚餐", "wǎncān"),
+        w(1049, "delicious", "dɪˈlɪʃəs", "美味", "おいしい", "好吃", "ㄏㄠˇ ㄔ", "好吃", "hǎochī"),
+        w(1050, "eat", "it", "食べる", "たべる", "吃", "ㄔ", "吃", "chī"),
+        // ---- 場所・観光 Places ----
+        w(1051, "sightseeing", "ˈsaɪtsiɪŋ", "観光", "かんこう", "觀光", "ㄍㄨㄢ ㄍㄨㄤ", "观光", "guānguāng"),
+        w(1052, "museum", "mjuˈzim", "博物館", "はくぶつかん", "博物館", "ㄅㄛˊ ㄨˋ ㄍㄨㄢˇ", "博物馆", "bówùguǎn"),
+        w(1053, "temple", "ˈtɛmpəl", "寺院", "じいん", "寺廟", "ㄙˋ ㄇㄧㄠˊ", "寺庙", "sìmiào"),
+        w(1054, "shrine", "ʃraɪn", "神社", "じんじゃ", "神社", "ㄕㄣˊ ㄕㄜˋ", "神社", "shénshè"),
+        w(1055, "castle", "ˈkæsl", "城", "しろ", "城堡", "ㄔㄥˊ ㄅㄠˇ", "城堡", "chéngbǎo"),
+        w(1056, "park", "pɑɚk", "公園", "こうえん", "公園", "ㄍㄨㄥ ㄩㄢˊ", "公园", "gōngyuán"),
+        w(1057, "mountain", "ˈmaʊntən", "山", "やま", "山", "ㄕㄢ", "山", "shān"),
+        w(1058, "sea", "si", "海", "うみ", "海", "ㄏㄞˇ", "海", "hǎi"),
+        w(1059, "beach", "bitʃ", "海岸", "かいがん", "海灘", "ㄏㄞˇ ㄊㄢ", "海滩", "hǎitān"),
+        w(1060, "river", "ˈrɪvɚ", "川", "かわ", "河", "ㄏㄜˊ", "河", "hé"),
+        w(1061, "island", "ˈaɪlənd", "島", "しま", "島", "ㄉㄠˇ", "岛", "dǎo"),
+        w(1062, "garden", "ˈɡɑrdn", "庭", "にわ", "花園", "ㄏㄨㄚ ㄩㄢˊ", "花园", "huāyuán"),
+        // ---- 天気 Weather ----
+        w(1063, "weather", "ˈwɛðɚ", "天気", "てんき", "天氣", "ㄊㄧㄢ ㄑㄧˋ", "天气", "tiānqì"),
+        w(1064, "sunny", "ˈsʌni", "晴れ", "はれ", "晴天", "ㄑㄧㄥˊ ㄊㄧㄢ", "晴天", "qíngtiān"),
+        w(1065, "rain", "reɪn", "雨", "あめ", "雨", "ㄩˋ", "雨", "yǔ"),
+        w(1066, "umbrella", "ʌmˈbrɛlɚ", "傘", "かさ", "雨傘", "ㄩˇ ㄙㄢˋ", "雨伞", "yǔsǎn"),
+        w(1067, "snow", "snoʊ", "雪", "ゆき", "雪", "ㄒㄩㄝˇ", "雪", "xuě"),
+        // ---- 移動・方向 Movement ----
+        w(1068, "go", "goʊ", "行く", "いく", "去", "ㄑㄩˋ", "去", "qù"),
+        w(1069, "come", "kʌm", "来る", "くる", "來", "ㄌㄞˊ", "来", "lái"),
+        w(1070, "arrive", "əˈraɪv", "到着", "とうちゃく", "抵達", "ㄉㄧˊ ㄉㄚˊ", "抵达", "dǐdá"),
+        w(1071, "depart", "dɪˈpɑrt", "出発", "しゅっぱつ", "出發", "ㄔㄨ ㄈㄚ", "出发", "chūfā"),
+        w(1072, "walk", "wɑk", "歩く", "あるく", "步行", "ㄅㄨˋ ㄒㄧㄥˊ", "步行", "bùxíng"),
+        w(1073, "exit", "ˈɛksɪt", "出口", "でぐち", "出口", "ㄔㄨ ㄎㄡˇ", "出口", "chūkǒu"),
+        w(1074, "entrance", "ˈɛntrəns", "入口", "いりぐち", "入口", "ㄖㄨˋ ㄎㄡˇ", "入口", "rùkǒu"),
+        w(1075, "left", "lɛft", "左", "ひだり", "左", "ㄗㄨㄛˇ", "左", "zuǒ"),
+        w(1076, "right", "raɪt", "右", "みぎ", "右", "ㄧㄡˋ", "右", "yòu"),
+        w(1077, "near", "nɪɚ", "近い", "ちかい", "近", "ㄐㄧㄣˋ", "近", "jìn"),
+        w(1078, "far", "fɑɚ", "遠い", "とおい", "遠", "ㄩㄢˇ", "远", "yuǎn"),
+        // ---- 時間 Time ----
+        w(1079, "time", "taɪm", "時間", "じかん", "時間", "ㄕˊ ㄐㄧㄢ", "时间", "shíjiān"),
+        w(1080, "today", "təˈdeɪ", "今日", "きょう", "今天", "ㄐㄧㄣ ㄊㄧㄢ", "今天", "jīntiān"),
+        w(1081, "tomorrow", "təˈmɑroʊ", "明日", "あした", "明天", "ㄇㄧㄥˊ ㄊㄧㄢ", "明天", "míngtiān"),
+        w(1082, "morning", "ˈmɔrnɪŋ", "朝", "あさ", "早晨", "ㄗㄠˇ ㄔㄣˊ", "早晨", "zǎochén"),
+        w(1083, "night", "naɪt", "夜", "よる", "夜晚", "ㄧㄝˋ ㄨㄢˇ", "夜晚", "yèwǎn"),
+        w(1084, "early", "ˈɚli", "早い", "はやすい", "早", "ㄗㄠˇ", "早", "zǎo"),
+        w(1085, "late", "leɪt", "遅い", "おそい", "遲", "ㄔˊ", "迟", "chí"),
+        // ---- 購物 Shopping ----
+        w(1086, "shop", "ʃɑp", "店", "みせ", "商店", "ㄕㄤ ㄉㄧㄢ", "商店", "shāngdiàn"),
+        w(1087, "market", "ˈmɑrkɪt", "市場", "しじょう", "市場", "ㄕˋ ㄔㄤˇ", "市场", "shìchǎng"),
+        w(1088, "buy", "baɪ", "買う", "かう", "買", "ㄇㄞˇ", "买", "mǎi"),
+        w(1089, "sell", "sɛl", "売る", "うる", "賣", "ㄇㄞˋ", "卖", "mài"),
+        w(1090, "souvenir", "ˌsuvəˈnɪɚ", "お土産", "みやげ", "紀念品", "ㄐㄧˋ ㄋㄧㄢˋ ㄆㄧㄢˇ", "纪念品", "jìniànpǐn"),
+        w(1091, "gift", "ɡɪft", "プレゼント", "", "禮物", "ㄌㄧˇ ㄨˋ", "礼物", "lǐwù"),
+        // ---- 其他 Essentials ----
+        w(1092, "medicine", "ˈmɛdɪsən", "薬", "くすり", "藥", "ㄧㄠˋ", "药", "yào"),
+        w(1093, "hospital", "ˈhɑspɪtl", "病院", "びょういん", "醫院", "ㄧ ㄩㄢˋ", "医院", "yīyuàn"),
+        w(1094, "police", "pəˈlis", "警察", "けいさつ", "警察", "ㄐㄧㄥˇ ㄔㄚˊ", "警察", "jǐngchá"),
+        w(1095, "help", "hɛlp", "助ける", "たすける", "幫助", "ㄅㄤˋ ㄓㄨˋ", "帮助", "bāngzhù"),
+        w(1096, "emergency", "ɪˈmɚdʒənsi", "緊急", "きんきゅう", "緊急", "ㄐㄧㄣˊ ㄐㄧˊ", "紧急", "jǐnjí"),
+        w(1097, "safety", "ˈseɪfti", "安全", "あんぜん", "安全", "ㄢ ㄑㄩㄢˊ", "安全", "ānquán"),
+        w(1098, "danger", "ˈdeɪndʒɚ", "危険", "きけん", "危險", "ㄧㄢˇ ㄒㄧㄢˇ", "危险", "wēixiǎn"),
+        w(1099, "wait", "weɪt", "待つ", "まつ", "等", "ㄉㄥˇ", "等", "děng"),
+        w(1100, "rest", "rɛst", "休憩", "きゅうけい", "休息", "ㄒㄧㄡ ㄒㄧˊ", "休息", "xiūxi")
+    )
+}
+
+/** 內建標籤：旅遊（多語系名稱）。 */
+object SeedTags {
+    fun builtIn(): List<Tag> = listOf(
+        Tag(
+            id = TRAVEL_TAG_ID,
+            names = mapOf(
+                Lang.EN to "Travel",
+                Lang.JA to "旅行",
+                Lang.ZH to "旅遊",
+                Lang.ZH_HANS to "旅游"
+            ),
+            builtIn = true
+        )
     )
 }

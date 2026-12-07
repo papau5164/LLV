@@ -2,6 +2,8 @@ package com.llv.app.ui.screens
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -15,6 +17,7 @@ import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -31,7 +34,7 @@ import com.llv.app.data.WordForm
 import com.llv.app.ui.AppState
 import com.llv.app.ui.UiText
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun EditScreen(
     state: AppState,
@@ -44,6 +47,8 @@ fun EditScreen(
     // 動態欄位：每個語言自動產生一組「單字＋讀音」（由 Lang 中繼資料驅動，新增語言不必改這裡）
     val textStates = remember { Lang.entries.associateWith { mutableStateOf(existing?.text(it) ?: "") } }
     val readingStates = remember { Lang.entries.associateWith { mutableStateOf(existing?.reading(it) ?: "") } }
+    // 標籤多選（題組歸屬）
+    val tagSel = remember { mutableStateOf(existing?.tags ?: emptySet<Long>()) }
 
     Scaffold(
         topBar = {
@@ -88,6 +93,34 @@ fun EditScreen(
                 }
                 Spacer(Modifier.height(12.dp))
             }
+
+            // 標籤多選（有標籤時才顯示）
+            if (state.tags.isNotEmpty()) {
+                Text(
+                    UiText.t(UiText.TAGS),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(start = 4.dp, bottom = 6.dp)
+                )
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    state.tags.forEach { tag ->
+                        TagChip(
+                            label = tag.name(UiText.current),
+                            selected = tag.id in tagSel.value,
+                            onClick = {
+                                tagSel.value =
+                                    if (tag.id in tagSel.value) tagSel.value - tag.id
+                                    else tagSel.value + tag.id
+                            }
+                        )
+                    }
+                }
+                Spacer(Modifier.height(12.dp))
+            }
+
             Spacer(Modifier.height(12.dp))
             Button(
                 onClick = {
@@ -96,7 +129,13 @@ fun EditScreen(
                         .map { it to WordForm(textStates.getValue(it).value.trim(), readingStates.getValue(it).value.trim()) }
                         .filter { it.second.text.isNotBlank() || it.second.reading.isNotBlank() }
                         .toMap()
-                    state.upsert(Word(id = if (isNew) state.nextId() else wordId, forms = forms))
+                    state.upsert(
+                        Word(
+                            id = if (isNew) state.nextId() else wordId,
+                            forms = forms,
+                            tags = tagSel.value
+                        )
+                    )
                     onBack()
                 },
                 enabled = Lang.entries.any { textStates.getValue(it).value.isNotBlank() },

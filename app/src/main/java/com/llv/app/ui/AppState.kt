@@ -10,13 +10,78 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.toMutableStateList
 import androidx.compose.ui.platform.LocalContext
 import com.llv.app.data.Lang
+import com.llv.app.data.Tag
+import com.llv.app.data.TagRepository
 import com.llv.app.data.Word
 import com.llv.app.data.WordRepository
+import com.llv.app.data.WordStats
+import com.llv.app.data.StatsRepository
 
 /** Holds the vocabulary list in memory; every mutation is persisted to JSON. */
 class AppState(context: Context) {
     private val repo = WordRepository(context)
     val words = repo.load().toMutableStateList()
+
+    // ---- 標籤（題組）----
+    private val tagRepo = TagRepository(context)
+    val tags = tagRepo.load().toMutableStateList()
+
+    // ---- 答題統計（正確/錯誤次數＋最後學習時間）----
+    private val statsRepo = StatsRepository(context)
+    private val _stats = mutableStateOf(statsRepo.load())
+    val stats: Map<Long, WordStats> get() = _stats.value
+
+    /** 某單字的統計（沒讀過回傳全 0）。 */
+    fun statsOf(wordId: Long): WordStats = _stats.value[wordId] ?: WordStats()
+
+    /** 作答紀錄：立即累計並存檔。 */
+    fun recordAnswer(wordId: Long, correct: Boolean) {
+        val cur = statsOf(wordId)
+        val updated = if (correct) {
+            cur.copy(correct = cur.correct + 1, lastStudied = System.currentTimeMillis())
+        } else {
+            cur.copy(wrong = cur.wrong + 1, lastStudied = System.currentTimeMillis())
+        }
+        _stats.value = _stats.value + (wordId to updated)
+        statsRepo.save(_stats.value)
+    }
+
+    /** 題組選擇（多選；空集合＝全部單字）。僅記憶體狀態，不持久化。 */
+    var studyTags: Set<Long> by mutableStateOf(emptySet())
+
+    /** 標籤顯示名（隨 App 語系）。 */
+    fun tagName(tagId: Long): String =
+        tags.find { it.id == tagId }?.name(UiText.current).orEmpty()
+
+    /** 單字所屬標籤的顯示名列表。 */
+    fun tagNamesOf(word: Word): List<String> =
+        word.tags.mapNotNull { id ->
+            tags.find { it.id == id }?.name(UiText.current)?.takeIf { it.isNotBlank() }
+        }
+
+    fun upsertTag(tag: Tag) {
+        val idx = tags.indexOfFirst { it.id == tag.id }
+        if (idx >= 0) tags[idx] = tag else tags.add(tag)
+        tagRepo.save(tags)
+    }
+
+    /** 刪除標籤：從所有單字解除關聯（單字本身保留），並從題組選擇移除。 */
+    fun deleteTag(id: Long) {
+        tags.removeAll { it.id == id }
+        tagRepo.save(tags)
+        var wordsChanged = false
+        for (i in words.indices) {
+            if (words[i].tags.contains(id)) {
+                words[i] = words[i].copy(tags = words[i].tags - id)
+                wordsChanged = true
+            }
+        }
+        if (wordsChanged) repo.save(words)
+        studyTags = studyTags - id
+    }
+
+    /** 新用戶標籤 id：避開內建（1），從 100 起。 */
+    fun nextTagId(): Long = maxOf(tags.maxOfOrNull { it.id } ?: 0L, 99L) + 1L
 
     // ---- 使用者設定（SharedPreferences 持久化）----
     private val prefs = context.getSharedPreferences("llv_settings", Context.MODE_PRIVATE)
@@ -96,9 +161,15 @@ class AppState(context: Context) {
     fun delete(id: Long) {
         words.removeAll { it.id == id }
         repo.save(words)
+        // 同步清除該單字的答題統計
+        if (_stats.value.containsKey(id)) {
+            _stats.value = _stats.value - id
+            statsRepo.save(_stats.value)
+        }
     }
 
-    fun nextId(): Long = (words.maxOfOrNull { it.id } ?: 0L) + 1L
+    /** 新單字 id：避開種子區（1001~1100）與舊種子區（1~40），從 10001 起。 */
+    fun nextId(): Long = maxOf(words.maxOfOrNull { it.id } ?: 0L, 10_000L) + 1L
 }
 
 @Composable

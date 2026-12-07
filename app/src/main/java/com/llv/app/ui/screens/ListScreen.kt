@@ -3,9 +3,12 @@ package com.llv.app.ui.screens
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
@@ -13,6 +16,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Label
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
@@ -40,6 +44,7 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import com.llv.app.data.Lang
 import com.llv.app.data.Word
+import com.llv.app.data.WordStats
 import com.llv.app.ui.AppState
 import com.llv.app.ui.UiText
 import com.llv.app.ui.icon
@@ -51,7 +56,8 @@ fun ListScreen(
     state: AppState,
     onBack: () -> Unit,
     onAdd: () -> Unit,
-    onEdit: (Long) -> Unit
+    onEdit: (Long) -> Unit,
+    onManageTags: () -> Unit
 ) {
     var query by remember { mutableStateOf("") }
     var deleting by remember { mutableStateOf<Word?>(null) }
@@ -73,6 +79,15 @@ fun ListScreen(
                         Icon(
                             Icons.AutoMirrored.Filled.ArrowBack,
                             contentDescription = UiText.t(UiText.BACK)
+                        )
+                    }
+                },
+                actions = {
+                    // 標籤管理入口（與首頁一致）
+                    IconButton(onClick = onManageTags) {
+                        Icon(
+                            Icons.Default.Label,
+                            contentDescription = UiText.t(UiText.TAG_MANAGE)
                         )
                     }
                 }
@@ -105,6 +120,8 @@ fun ListScreen(
                     WordCard(
                         word = word,
                         showFlags = state.effectiveShowFlags,
+                        tagNames = state.tagNamesOf(word),
+                        stats = state.statsOf(word.id),
                         onEdit = { onEdit(word.id) },
                         onDelete = { deleting = word }
                     )
@@ -140,6 +157,8 @@ fun ListScreen(
 private fun WordCard(
     word: Word,
     showFlags: Boolean,
+    tagNames: List<String>,
+    stats: WordStats,
     onEdit: () -> Unit,
     onDelete: () -> Unit
 ) {
@@ -162,6 +181,27 @@ private fun WordCard(
                             MaterialTheme.typography.bodyMedium
                         }
                     )
+                }
+                // 所屬標籤＋答題統計（小字）
+                if (tagNames.isNotEmpty() || stats.total > 0) {
+                    Spacer(Modifier.height(4.dp))
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        if (tagNames.isNotEmpty()) {
+                            Text(
+                                tagNames.joinToString(" · "),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                        }
+                        if (stats.total > 0) {
+                            if (tagNames.isNotEmpty()) Spacer(Modifier.width(8.dp))
+                            Text(
+                                "😄 ${stats.correct}  😓 ${stats.wrong}",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
                 }
             }
             IconButton(onClick = onEdit) {

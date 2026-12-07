@@ -256,4 +256,56 @@ object UiText {
         Lang.EN to "Save", Lang.JA to "保存",
         Lang.ZH to "儲存", Lang.ZH_HANS to "保存"
     )
+
+    // ---- Tags（標籤題組）----
+    val TAG_MANAGE = mapOf(
+        Lang.EN to "Manage tags", Lang.JA to "タグ管理",
+        Lang.ZH to "標籤管理", Lang.ZH_HANS to "标签管理"
+    )
+    val TAGS = mapOf(
+        Lang.EN to "Tags", Lang.JA to "タグ",
+        Lang.ZH to "標籤", Lang.ZH_HANS to "标签"
+    )
+    val ALL_WORDS = mapOf(
+        Lang.EN to "All words", Lang.JA to "全単語",
+        Lang.ZH to "全部單字", Lang.ZH_HANS to "全部单词"
+    )
+    val SELECT_TAGS = mapOf(
+        Lang.EN to "Choose word sets", Lang.JA to "題組を選択",
+        Lang.ZH to "選擇題組", Lang.ZH_HANS to "选择题组"
+    )
+    val ADD_TAG = mapOf(
+        Lang.EN to "New tag", Lang.JA to "タグを追加",
+        Lang.ZH to "新增標籤", Lang.ZH_HANS to "新增标签"
+    )
+    val EDIT_TAG = mapOf(
+        Lang.EN to "Edit tag", Lang.JA to "タグを編集",
+        Lang.ZH to "編輯標籤", Lang.ZH_HANS to "编辑标签"
+    )
+    val TAG_NAME = mapOf(
+        Lang.EN to "Tag name", Lang.JA to "タグ名",
+        Lang.ZH to "標籤名稱", Lang.ZH_HANS to "标签名称"
+    )
+    val DELETE_TAG = mapOf(
+        Lang.EN to "Delete this tag?", Lang.JA to "このタグを削除しますか？",
+        Lang.ZH to "確定刪除標籤？", Lang.ZH_HANS to "确定删除标签？"
+    )
+    val TAG_UNLINK = mapOf(
+        Lang.EN to "It will be unlinked from %1\$d word(s); the words themselves are kept.",
+        Lang.JA to "単語 %1\$d 件との紐付けを外します（単語自体は残ります）。",
+        Lang.ZH to "將從 %1\$d 個單字解除關聯，單字本身保留。",
+        Lang.ZH_HANS to "将从 %1\$d 个单词解除关联，单词本身保留。"
+    )
+    val TAG_EMPTY = mapOf(
+        Lang.EN to "No tags yet. Tap the button below to add one.",
+        Lang.JA to "タグがありません。下のボタンで追加してください。",
+        Lang.ZH to "還沒有標籤，點下方按鈕新增。",
+        Lang.ZH_HANS to "还没有标签，点下方按钮新增。"
+    )
+    val NO_TAG_WORDS = mapOf(
+        Lang.EN to "No complete words in this word set.",
+        Lang.JA to "この題組に完全な単語がありません。",
+        Lang.ZH to "此題組沒有完整的單字。",
+        Lang.ZH_HANS to "此题组没有完整的单词。"
+    )
 }

@@ -6,8 +6,10 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -15,11 +17,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Language
+import androidx.compose.material.icons.filled.Label
 import androidx.compose.material.icons.filled.VolumeOff
 import androidx.compose.material.icons.filled.VolumeUp
 import androidx.compose.material3.Button
@@ -59,11 +63,13 @@ import com.llv.app.ui.icon
 import com.llv.app.ui.iconColor
 import java.util.Locale
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun HomeScreen(
     state: AppState,
     onStudy: (Lang, Lang) -> Unit,
-    onList: () -> Unit
+    onList: () -> Unit,
+    onManageTags: () -> Unit
 ) {
     // 語言設定存在 AppState（含持久化），不再用畫面在地狀態
     val prompt = state.promptLang
@@ -174,6 +180,14 @@ fun HomeScreen(
 
                     Spacer(Modifier.height(12.dp))
 
+                    Spacer(Modifier.height(16.dp))
+
+                    // 題組選擇（多選 chips；空選＝全部單字）
+                    if (state.tags.isNotEmpty()) {
+                        TagSelectRow(state)
+                        Spacer(Modifier.height(16.dp))
+                    }
+
                     // 語音朗讀開關（預設關閉）
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -230,9 +244,83 @@ fun HomeScreen(
                     OutlinedButton(onClick = onList, modifier = Modifier.fillMaxWidth()) {
                         Text(UiText.t(UiText.WORD_LIST))
                     }
+                    Spacer(Modifier.height(12.dp))
+                    OutlinedButton(onClick = onManageTags, modifier = Modifier.fillMaxWidth()) {
+                        Icon(
+                            Icons.Default.Label,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(Modifier.width(6.dp))
+                        Text(UiText.t(UiText.TAG_MANAGE))
+                    }
                 }
             }
         }
+    }
+}
+
+/** 題組多選：全部單字 ＋ 各標籤 chips（可復選；選「全部」＝清空選擇）。 */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun TagSelectRow(state: AppState) {
+    Column(Modifier.fillMaxWidth()) {
+        Text(
+            UiText.t(UiText.SELECT_TAGS),
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(start = 4.dp, bottom = 6.dp)
+        )
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            TagChip(
+                label = UiText.t(UiText.ALL_WORDS),
+                selected = state.studyTags.isEmpty(),
+                onClick = { state.studyTags = emptySet() }
+            )
+            state.tags.forEach { tag ->
+                TagChip(
+                    label = tag.name(UiText.current),
+                    selected = tag.id in state.studyTags,
+                    onClick = {
+                        state.studyTags =
+                            if (tag.id in state.studyTags) state.studyTags - tag.id
+                            else state.studyTags + tag.id
+                    }
+                )
+            }
+        }
+    }
+}
+
+/** 題組 chip：選中＝主題色底、未選＝描邊。（Home/Edit 共用） */
+@Composable
+internal fun TagChip(label: String, selected: Boolean, onClick: () -> Unit) {
+    Surface(
+        modifier = Modifier.clickable(onClick = onClick),
+        shape = CircleShape,
+        color = if (selected) {
+            MaterialTheme.colorScheme.primaryContainer
+        } else {
+            MaterialTheme.colorScheme.surface
+        },
+        border = BorderStroke(
+            1.dp,
+            if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline
+        )
+    ) {
+        Text(
+            label,
+            style = MaterialTheme.typography.bodyMedium,
+            color = if (selected) {
+                MaterialTheme.colorScheme.onPrimaryContainer
+            } else {
+                MaterialTheme.colorScheme.onSurface
+            },
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp)
+        )
     }
 }
 
