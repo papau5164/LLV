@@ -22,6 +22,7 @@ import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material.icons.filled.VolumeOff
 import androidx.compose.material.icons.filled.VolumeUp
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CenterAlignedTopAppBar
@@ -51,6 +52,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.llv.app.data.Lang
+import com.llv.app.data.Script
 import com.llv.app.data.Word
 import com.llv.app.ui.AppState
 import com.llv.app.ui.SoundOnGreen
@@ -58,6 +60,14 @@ import com.llv.app.ui.UiText
 import com.llv.app.ui.icon
 import com.llv.app.ui.iconColor
 import java.util.Locale
+
+/** 答對按鈕：淡綠底色＋深綠字。 */
+private val AnswerCorrectBg = Color(0xFFC8E6C9)
+private val AnswerCorrectFg = Color(0xFF1B5E20)
+
+/** 答錯按鈕：粉紅底色＋深紅字。 */
+private val AnswerWrongBg = Color(0xFFFFCDD2)
+private val AnswerWrongFg = Color(0xFFB71C1C)
 
 private class SessionResult(val word: Word, val correct: Boolean)
 
@@ -69,9 +79,9 @@ fun StudyScreen(
     targetLang: Lang,
     onBack: () -> Unit
 ) {
-    // Build a shuffled deck once per composition of this screen
+    // 牌堆：只收入「題目語言＋答案語言都有資料」的完整單字，洗牌一次
     var deck by remember(promptLang, targetLang) {
-        mutableStateOf(state.words.shuffled())
+        mutableStateOf(state.words.filter { it.isCompleteFor(promptLang, targetLang) }.shuffled())
     }
     var index by remember { mutableIntStateOf(0) }
     var revealed by remember { mutableStateOf(false) }
@@ -87,14 +97,11 @@ fun StudyScreen(
         t = TextToSpeech(context) { status ->
             val inst = t
             if (inst != null && status == TextToSpeech.SUCCESS) {
-                inst.setLanguage(
-                    when (promptLang) {
-                        Lang.EN -> Locale.US
-                        Lang.JA -> Locale.JAPAN
-                        Lang.ZH -> Locale.TRADITIONAL_CHINESE
-                        Lang.ZH_HANS -> Locale.SIMPLIFIED_CHINESE
-                    }
-                )
+                val result = inst.setLanguage(promptLang.ttsLocale)
+                // 裝置缺少該語言語音時 fallback 到英文
+                if (result == TextToSpeech.LANG_MISSING_DATA || result == TextToSpeech.LANG_NOT_SUPPORTED) {
+                    inst.setLanguage(Locale.US)
+                }
                 tts = inst
             }
         }
@@ -152,7 +159,11 @@ fun StudyScreen(
                 .padding(16.dp)
         ) {
             if (deck.isEmpty()) {
-                Text(UiText.t(UiText.NO_WORDS))
+                Text(
+                    UiText.t(
+                        if (state.words.isEmpty()) UiText.NO_WORDS else UiText.NO_COMPLETE_WORDS
+                    )
+                )
                 return@Column
             }
 
@@ -189,7 +200,9 @@ fun StudyScreen(
                     }
                     OutlinedButton(
                         onClick = {
-                            deck = state.words.shuffled()
+                            deck = state.words
+                                .filter { it.isCompleteFor(promptLang, targetLang) }
+                                .shuffled()
                             index = 0
                             revealed = false
                             results = emptyList()
@@ -272,17 +285,19 @@ fun StudyScreen(
                             modifier = Modifier.size(20.dp)
                         )
                     }
-                    // 🌐 圖示模式切換（與首頁同一設定：國旗綠/簡稱紅）
-                    IconButton(
-                        onClick = { state.showFlags = !state.showFlags },
-                        modifier = Modifier.size(32.dp)
-                    ) {
-                        Icon(
-                            Icons.Default.Language,
-                            contentDescription = UiText.t(UiText.TOGGLE_ICON_MODE),
-                            tint = if (state.showFlags) SoundOnGreen else MaterialTheme.colorScheme.error,
-                            modifier = Modifier.size(20.dp)
-                        )
+                    // 🌐 圖示模式切換（與首頁同一設定；系統為簡中時強制簡稱、隱藏按鈕）
+                    if (!state.forceCodeMode) {
+                        IconButton(
+                            onClick = { state.showFlags = !state.showFlags },
+                            modifier = Modifier.size(32.dp)
+                        ) {
+                            Icon(
+                                Icons.Default.Language,
+                                contentDescription = UiText.t(UiText.TOGGLE_ICON_MODE),
+                                tint = if (state.showFlags) SoundOnGreen else MaterialTheme.colorScheme.error,
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
                     }
                 }
                 // 正中間：答對（綠）/答錯（紅）數量
@@ -318,7 +333,7 @@ fun StudyScreen(
                 revealed = revealed,
                 soundOn = state.soundEnabled,
                 showReading = state.showReading,
-                showFlags = state.showFlags
+                showFlags = state.effectiveShowFlags
             ) {
                 // 點擊卡片：一律用題目語言發音（答案不額外發音）
                 speak(word.speechText(promptLang))
@@ -340,6 +355,10 @@ fun StudyScreen(
                             revealed = false
                             index++
                         },
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = AnswerCorrectBg,
+                            contentColor = AnswerCorrectFg
+                        ),
                         modifier = Modifier
                             .weight(1f)
                             .height(56.dp)
@@ -353,6 +372,10 @@ fun StudyScreen(
                             revealed = false
                             index++
                         },
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = AnswerWrongBg,
+                            contentColor = AnswerWrongFg
+                        ),
                         modifier = Modifier
                             .weight(1f)
                             .height(56.dp)
@@ -446,11 +469,11 @@ private fun FlashCard(
                     readingStyle = MaterialTheme.typography.titleMedium
                 )
             }
-            // 提示文字：貼卡片左側；中日文直寫、英文轉90度；有聲綠/靜音紅
+            // 提示文字：貼卡片左側；拉丁文字轉90度、CJK 直寫；有聲綠/靜音紅
             val hintText = if (soundOn) UiText.t(UiText.TAP_TO_SPEAK) else UiText.t(UiText.SILENT_MODE)
             val hintColor = if (soundOn) SoundOnGreen else MaterialTheme.colorScheme.error
-            if (UiText.current == Lang.EN) {
-                // 英文：轉90度直放左緣（graphicsLayer 旋轉＋平移補正貼邊）
+            if (UiText.current.script == Script.LATIN) {
+                // 拉丁文字（英/西…）：轉90度直放左緣（graphicsLayer 旋轉＋平移補正貼邊）
                 Text(
                     hintText,
                     style = MaterialTheme.typography.bodySmall,
@@ -463,7 +486,7 @@ private fun FlashCard(
                         }
                 )
             } else {
-                // 中日文：逐字直寫
+                // CJK 文字（日/中…）：逐字直寫
                 Text(
                     hintText.filter { !it.isWhitespace() }.toList().joinToString("\n"),
                     style = MaterialTheme.typography.bodySmall,
@@ -489,10 +512,16 @@ private fun WordBlock(
 ) {
     val main = word.mainText(lang)
     val reading = word.reading(lang)
+    // 長單字（如西班牙文）自動縮小字級，避免觸底裁切
+    val scale = when {
+        main.length > 18 -> 0.55f
+        main.length > 12 -> 0.72f
+        else -> 1f
+    }
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Text(
             main,
-            style = mainStyle,
+            style = mainStyle.copy(fontSize = mainStyle.fontSize * scale),
             color = MaterialTheme.colorScheme.primary,
             textAlign = TextAlign.Center
         )

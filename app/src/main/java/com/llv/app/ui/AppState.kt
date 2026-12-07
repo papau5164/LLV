@@ -75,6 +75,13 @@ class AppState(context: Context) {
             prefs.edit().putBoolean("show_flags", value).apply()
         }
 
+    /** 系統語言為簡中（如中國/新加坡用戶）：強制使用簡稱、隱藏切換按鈕（避免國旗政治敏感爭議）。 */
+    val forceCodeMode: Boolean = UiText.systemLang() == Lang.ZH_HANS
+
+    /** 實際圖示顯示：forceCodeMode 時永遠用簡稱。 */
+    val effectiveShowFlags: Boolean
+        get() = _showFlags.value && !forceCodeMode
+
     init {
         // 啟動時讓 App 語系與已儲存的答案語言同步
         UiText.setFrom(targetLang)

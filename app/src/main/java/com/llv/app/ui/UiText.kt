@@ -10,16 +10,6 @@ import androidx.compose.ui.graphics.Color
 import com.llv.app.data.Lang
 import java.util.Locale
 
-/** 三語文字（英/日/中-繁體）。 */
-data class Tri(val en: String, val ja: String, val zh: String) {
-    fun of(lang: Lang) = when (lang) {
-        Lang.EN -> en
-        Lang.JA -> ja
-        Lang.ZH -> zh
-        Lang.ZH_HANS -> zh // UI 文字暫以繁體顯示
-    }
-}
-
 /** 啟用狀態的綠色（跨畫面共用）。 */
 val SoundOnGreen = Color(0xFF43A047)
 
@@ -29,9 +19,12 @@ val SoundOnGreen = Color(0xFF43A047)
 fun Lang.iconColor(showFlags: Boolean): Color =
     if (showFlags) Color.Unspecified else MaterialTheme.colorScheme.error
 
+/** 依顯示模式回傳圖示：國旗或英文簡稱（全 App 共用）。 */
+fun Lang.icon(showFlags: Boolean) = if (showFlags) flag else shortCode
+
 /**
- * App 語系：預設跟隨系統語言，之後跟隨使用者點擊選擇的「答案語言」動態切換。
- * 注意：日文漢字不受繁體中文轉換影響。
+ * App 語系：預設跟隨系統語言，之後跟隨使用者選擇的「答案語言」動態切換。
+ * 字串以 Map<UI語言, 字串> 表示；目前語系無翻譯時 fallback 到英文。
  */
 object UiText {
     var current: Lang by mutableStateOf(systemLang())
@@ -41,95 +34,226 @@ object UiText {
         current = lang
     }
 
-    /** 系統語偵測：ja → 日文、zh → 繁中、其餘 → 英文。 */
-    fun systemLang(): Lang = when (Locale.getDefault().language) {
-        "ja" -> Lang.JA
-        "zh" -> Lang.ZH
-        else -> Lang.EN
+    /** 系統語偵測：ja→日文；zh→CN/SG 簡中、其餘繁中；其他→英文。 */
+    fun systemLang(): Lang {
+        val loc = Locale.getDefault()
+        return when (loc.language) {
+            "ja" -> Lang.JA
+            "zh" -> if (loc.country.uppercase() in setOf("CN", "SG")) Lang.ZH_HANS else Lang.ZH
+            else -> Lang.EN
+        }
     }
 
-    fun t(tri: Tri) = tri.of(current)
-    fun t(tri: Tri, vararg args: Any) = String.format(t(tri), *args)
+    /** 取字串：目前 UI 語系 → 英文 fallback。 */
+    private fun pick(s: Map<Lang, String>): String = s[current] ?: s[Lang.EN] ?: ""
+
+    fun t(s: Map<Lang, String>) = pick(s)
+    fun t(s: Map<Lang, String>, vararg args: Any) = String.format(pick(s), *args)
 
     /** 語言名稱也隨 App 語系顯示。 */
-    fun langLabel(lang: Lang) = when (lang) {
-        Lang.EN -> t(LANG_EN)
-        Lang.JA -> t(LANG_JA)
-        Lang.ZH -> t(LANG_ZH)
-        Lang.ZH_HANS -> t(LANG_ZH_HANS)
-    }
+    fun langLabel(lang: Lang) = t(LANG_LABELS[lang] ?: emptyMap())
+
+    /** 各語言讀音名稱（KK音標/假名/注音/拼音）。 */
+    fun readingName(lang: Lang) = t(READING_NAMES[lang] ?: emptyMap())
 
     // ---- 語言名稱 ----
-    val LANG_EN = Tri("English", "英語", "英文")
-    val LANG_JA = Tri("Japanese", "日本語", "日文")
-    val LANG_ZH = Tri("Chinese (Traditional)", "中国語（繁體）", "中文(繁)")
-    val LANG_ZH_HANS = Tri("Chinese (Simplified)", "中国語（簡体字）", "中文(簡)")
+    val LANG_LABELS: Map<Lang, Map<Lang, String>> = mapOf(
+        Lang.EN to mapOf(
+            Lang.EN to "English", Lang.JA to "英語",
+            Lang.ZH to "英文", Lang.ZH_HANS to "英文"
+        ),
+        Lang.JA to mapOf(
+            Lang.EN to "Japanese", Lang.JA to "日本語",
+            Lang.ZH to "日文", Lang.ZH_HANS to "日文"
+        ),
+        Lang.ZH to mapOf(
+            Lang.EN to "Chinese (Traditional)", Lang.JA to "中国語（繁體）",
+            Lang.ZH to "中文(繁)", Lang.ZH_HANS to "中文(繁)"
+        ),
+        Lang.ZH_HANS to mapOf(
+            Lang.EN to "Chinese (Simplified)", Lang.JA to "中国語（簡体字）",
+            Lang.ZH to "中文(簡)", Lang.ZH_HANS to "中文(简)"
+        )
+    )
+
+    val READING_NAMES: Map<Lang, Map<Lang, String>> = mapOf(
+        Lang.EN to mapOf(
+            Lang.EN to "KK phonetic", Lang.JA to "KK發音記號",
+            Lang.ZH to "KK音標", Lang.ZH_HANS to "KK音标"
+        ),
+        Lang.JA to mapOf(
+            Lang.EN to "Reading (kana)", Lang.JA to "読み方（かな）",
+            Lang.ZH to "讀音（かな）", Lang.ZH_HANS to "读音（かな）"
+        ),
+        Lang.ZH to mapOf(
+            Lang.EN to "Bopomofo (zhuyin)", Lang.JA to "注記（ボポモフォ）",
+            Lang.ZH to "注音", Lang.ZH_HANS to "注音"
+        ),
+        Lang.ZH_HANS to mapOf(
+            Lang.EN to "Pinyin", Lang.JA to "ピンイン",
+            Lang.ZH to "拼音", Lang.ZH_HANS to "拼音"
+        )
+    )
 
     // ---- Home ----
-    val WORD_COUNT = Tri("%1\$d words", "%1\$d語", "目前單字數：%1\$d 個")
-    val TOGGLE_ICON_MODE = Tri("Icon style", "アイコン表示切替", "切換圖示樣式")
-    val PROMPT_LABEL = Tri("Test language (language being learned)", "テストの言語（学習中の言語）", "測驗語言（學習的語言）")
-    val TARGET_LABEL = Tri("Answer language (your native / system language)", "解答の言語（母語/システム言語）", "答案語言（您的母語/系統語言）")
-    val START_STUDY = Tri("Start studying (%1\$s → %2\$s)", "単語を覚える（%1\$s → %2\$s）", "開始背單字（%1\$s → %2\$s）")
-    val WORD_LIST = Tri("Word list / edit", "単語一覧 / 編集", "單字列表 / 編輯")
+    val TOGGLE_ICON_MODE = mapOf(
+        Lang.EN to "Icon style", Lang.JA to "アイコン表示切替",
+        Lang.ZH to "切換圖示樣式", Lang.ZH_HANS to "切换图示样式"
+    )
+    val PROMPT_LABEL = mapOf(
+        Lang.EN to "Test language (language being learned)",
+        Lang.JA to "テストの言語（学習中の言語）",
+        Lang.ZH to "測驗語言（學習的語言）",
+        Lang.ZH_HANS to "测验语言（学习的语言）"
+    )
+    val TARGET_LABEL = mapOf(
+        Lang.EN to "Answer language (your native / system language)",
+        Lang.JA to "解答の言語（母語/システム言語）",
+        Lang.ZH to "答案語言（您的母語/系統語言）",
+        Lang.ZH_HANS to "答案语言（您的母语/系统语言）"
+    )
+    val START_STUDY = mapOf(
+        Lang.EN to "Start studying (%1\$s → %2\$s)",
+        Lang.JA to "単語を覚える（%1\$s → %2\$s）",
+        Lang.ZH to "開始背單字（%1\$s → %2\$s）",
+        Lang.ZH_HANS to "开始背单词（%1\$s → %2\$s）"
+    )
+    val WORD_LIST = mapOf(
+        Lang.EN to "Word list / edit", Lang.JA to "単語一覧 / 編集",
+        Lang.ZH to "單字列表 / 編輯", Lang.ZH_HANS to "单字列表 / 编辑"
+    )
 
     // ---- Study ----
-    val STUDY_TITLE = Tri("Studying: %1\$s → %2\$s", "単語学習：%1\$s → %2\$s", "背單字：%1\$s → %2\$s")
-    val BACK = Tri("Back", "戻る", "返回")
-    val NO_WORDS = Tri("No words yet. Add some in the word list.", "単語がありません。単語一覧から追加してください。", "沒有單字，請先到單字列表新增。")
-    val FINISHED = Tri("🎉 Done!", "🎉 完了！", "🎉 完成！")
-    val SCORE = Tri("Correct: %1\$d / %2\$d", "正解：%1\$d / %2\$d", "答對 %1\$d / %2\$d")
-    val NEED_REVIEW = Tri("Words to review:", "復習が必要な単語：", "需要加強的單字：")
-    val PRACTICE_WRONG = Tri("Practice wrong words only", "間違った単語だけ練習", "只練錯的單字")
-    val RESTART_ALL = Tri("Restart all", "最初からやり直す", "全部重新來過")
-    val SHOW_ANSWER = Tri("Show answer", "解答を見る", "看答案")
-    val ANSWER_CORRECT = Tri("😄 Correct", "😄 正解", "😄 答對")
-    val ANSWER_WRONG = Tri("😓 Wrong", "😓 不正解", "😓 答錯")
-    val TAP_TO_REVEAL = Tri("Tap card to reveal", "カードをタップして解答を見る", "點擊卡片看答案")
-    val TAP_TO_SPEAK = Tri("Tap the card to hear pronunciation", "カードをタップして発音を聞く", "點擊卡片聽發音")
-    val SILENT_MODE = Tri("Silent mode is on", "サイレントモード中です", "已開啟靜音模式")
-    val SOUND_READ = Tri("Read questions aloud (sound)", "問題読み上げ（音声）", "語音朗讀題目（聲音）")
-    val SHOW_READING = Tri("Show/hide reading (phonetic / kana)", "読み表示の切り替え（発音記号/かな）", "顯示/隱藏發音（音標/假名）")
+    val STUDY_TITLE = mapOf(
+        Lang.EN to "Studying: %1\$s → %2\$s",
+        Lang.JA to "単語学習：%1\$s → %2\$s",
+        Lang.ZH to "背單字：%1\$s → %2\$s",
+        Lang.ZH_HANS to "背单词：%1\$s → %2\$s"
+    )
+    val BACK = mapOf(
+        Lang.EN to "Back", Lang.JA to "戻る",
+        Lang.ZH to "返回", Lang.ZH_HANS to "返回"
+    )
+    val NO_WORDS = mapOf(
+        Lang.EN to "No words yet. Add some in the word list.",
+        Lang.JA to "単語がありません。単語一覧から追加してください。",
+        Lang.ZH to "沒有單字，請先到單字列表新增。",
+        Lang.ZH_HANS to "没有单词，请先到单字列表新增。"
+    )
+    val NO_COMPLETE_WORDS = mapOf(
+        Lang.EN to "No complete words for this language pair. Add words that contain both languages.",
+        Lang.JA to "この言語の組み合わせに完全な単語がありません。両方の言語を含む単語を追加してください。",
+        Lang.ZH to "此語言組合沒有完整的單字，請新增同時含有這兩種語言的單字。",
+        Lang.ZH_HANS to "此语言组合没有完整的单词，请添加同时含有这两种语言的单词。"
+    )
+    val FINISHED = mapOf(
+        Lang.EN to "🎉 Done!", Lang.JA to "🎉 完了！",
+        Lang.ZH to "🎉 完成！", Lang.ZH_HANS to "🎉 完成！"
+    )
+    val SCORE = mapOf(
+        Lang.EN to "Correct: %1\$d / %2\$d",
+        Lang.JA to "正解：%1\$d / %2\$d",
+        Lang.ZH to "答對 %1\$d / %2\$d",
+        Lang.ZH_HANS to "答对 %1\$d / %2\$d"
+    )
+    val NEED_REVIEW = mapOf(
+        Lang.EN to "Words to review:", Lang.JA to "復習が必要な単語：",
+        Lang.ZH to "需要加強的單字：", Lang.ZH_HANS to "需要加强单字："
+    )
+    val PRACTICE_WRONG = mapOf(
+        Lang.EN to "Practice wrong words only", Lang.JA to "間違った単語だけ練習",
+        Lang.ZH to "只練錯的單字", Lang.ZH_HANS to "只练错的单词"
+    )
+    val RESTART_ALL = mapOf(
+        Lang.EN to "Restart all", Lang.JA to "最初からやり直す",
+        Lang.ZH to "全部重新來過", Lang.ZH_HANS to "全部重新来过"
+    )
+    val SHOW_ANSWER = mapOf(
+        Lang.EN to "Show answer", Lang.JA to "解答を見る",
+        Lang.ZH to "看答案", Lang.ZH_HANS to "看答案"
+    )
+    val ANSWER_CORRECT = mapOf(
+        Lang.EN to "😄 Correct", Lang.JA to "😄 正解",
+        Lang.ZH to "😄 答對", Lang.ZH_HANS to "😄 答对"
+    )
+    val ANSWER_WRONG = mapOf(
+        Lang.EN to "😓 Wrong", Lang.JA to "😓 不正解",
+        Lang.ZH to "😓 答錯", Lang.ZH_HANS to "😓 答错"
+    )
+    val TAP_TO_REVEAL = mapOf(
+        Lang.EN to "Tap card to reveal", Lang.JA to "カードをタップして解答を見る",
+        Lang.ZH to "點擊卡片看答案", Lang.ZH_HANS to "点击卡片看答案"
+    )
+    val TAP_TO_SPEAK = mapOf(
+        Lang.EN to "Tap the card to hear pronunciation",
+        Lang.JA to "カードをタップして発音を聞く",
+        Lang.ZH to "點擊卡片聽發音",
+        Lang.ZH_HANS to "点击卡片听发音"
+    )
+    val SILENT_MODE = mapOf(
+        Lang.EN to "Silent mode is on", Lang.JA to "サイレントモード中です",
+        Lang.ZH to "已開啟靜音模式", Lang.ZH_HANS to "已开启静音模式"
+    )
+    val SOUND_READ = mapOf(
+        Lang.EN to "Read questions aloud (sound)",
+        Lang.JA to "問題読み上げ（音声）",
+        Lang.ZH to "語音朗讀題目（聲音）",
+        Lang.ZH_HANS to "语音朗读题目（声音）"
+    )
+    val SHOW_READING = mapOf(
+        Lang.EN to "Show/hide reading (phonetic / kana)",
+        Lang.JA to "読み表示の切り替え（発音記号/かな）",
+        Lang.ZH to "顯示/隱藏發音（音標/假名）",
+        Lang.ZH_HANS to "显示/隐藏读音（音标/假名）"
+    )
 
     // ---- List ----
-    val LIST_TITLE = Tri("Words (%1\$d)", "単語一覧（%1\$d）", "單字列表（%1\$d）")
-    val SEARCH_HINT = Tri("Search in 中・日・英…", "中・日・英で検索…", "搜尋中・日・英單字…")
-    val SEARCH = Tri("Search", "検索", "搜尋")
-    val ADD = Tri("Add", "追加", "新增")
-    val EDIT = Tri("Edit", "編集", "編輯")
-    val DELETE = Tri("Delete", "削除", "刪除")
-    val CONFIRM_DELETE = Tri("Delete this word?", "この単語を削除しますか？", "確定刪除？")
-    val CANCEL = Tri("Cancel", "キャンセル", "取消")
+    val LIST_TITLE = mapOf(
+        Lang.EN to "Words (%1\$d)",
+        Lang.JA to "単語一覧（%1\$d）",
+        Lang.ZH to "單字列表（%1\$d）",
+        Lang.ZH_HANS to "单字列表（%1\$d）"
+    )
+    val SEARCH_HINT = mapOf(
+        Lang.EN to "Search in any language…", Lang.JA to "言語を問わず検索…",
+        Lang.ZH to "搜尋各語言單字…", Lang.ZH_HANS to "搜索各语言单词…"
+    )
+    val SEARCH = mapOf(
+        Lang.EN to "Search", Lang.JA to "検索",
+        Lang.ZH to "搜尋", Lang.ZH_HANS to "搜索"
+    )
+    val ADD = mapOf(
+        Lang.EN to "Add", Lang.JA to "追加",
+        Lang.ZH to "新增", Lang.ZH_HANS to "新增"
+    )
+    val EDIT = mapOf(
+        Lang.EN to "Edit", Lang.JA to "編集",
+        Lang.ZH to "編輯", Lang.ZH_HANS to "编辑"
+    )
+    val DELETE = mapOf(
+        Lang.EN to "Delete", Lang.JA to "削除",
+        Lang.ZH to "刪除", Lang.ZH_HANS to "删除"
+    )
+    val CONFIRM_DELETE = mapOf(
+        Lang.EN to "Delete this word?", Lang.JA to "この単語を削除しますか？",
+        Lang.ZH to "確定刪除？", Lang.ZH_HANS to "确定删除？"
+    )
+    val CANCEL = mapOf(
+        Lang.EN to "Cancel", Lang.JA to "キャンセル",
+        Lang.ZH to "取消", Lang.ZH_HANS to "取消"
+    )
 
     // ---- Edit ----
-    val ADD_WORD = Tri("Add word", "単語を追加", "新增單字")
-    val EDIT_WORD = Tri("Edit word", "単語を編集", "編輯單字")
-    val LABEL_EN = Tri("English", "英語", "英文")
-    val LABEL_PHONETIC = Tri("KK phonetic", "KK發音記號", "KK音標")
-    val LABEL_JA = Tri("Japanese (kanji)", "日本語（漢字）", "日文（漢字）")
-    val LABEL_KANA = Tri("Reading (kana)", "読み方（かな）", "讀音（かな）")
-    val LABEL_ZH = Tri("Chinese (Traditional)", "中国語（繁體）", "中文（繁體）")
-    val LABEL_ZH_HANS = Tri("Chinese (Simplified)", "中国語（簡体字）", "中文(簡體)")
-    val LABEL_BOPOMOFO = Tri("Bopomofo (zhuyin)", "注記（ボポモフォ）", "注音")
-    val LABEL_PINYIN = Tri("Pinyin", "ピンイン", "拼音")
-    val SAVE = Tri("Save", "保存", "儲存")
+    val ADD_WORD = mapOf(
+        Lang.EN to "Add word", Lang.JA to "単語を追加",
+        Lang.ZH to "新增單字", Lang.ZH_HANS to "新增单词"
+    )
+    val EDIT_WORD = mapOf(
+        Lang.EN to "Edit word", Lang.JA to "単語を編集",
+        Lang.ZH to "編輯單字", Lang.ZH_HANS to "编辑单词"
+    )
+    val SAVE = mapOf(
+        Lang.EN to "Save", Lang.JA to "保存",
+        Lang.ZH to "儲存", Lang.ZH_HANS to "保存"
+    )
 }
-
-/** 語言國旗（跨畫面共用）：英/日/繁中/簡中。 */
-fun Lang.flag() = when (this) {
-    Lang.EN -> "🇬🇧"
-    Lang.JA -> "🇯🇵"
-    Lang.ZH -> "🇹🇼"
-    Lang.ZH_HANS -> "🇨🇳"
-}
-
-/** 語系英文簡稱（不使用國旗時的替代顯示，避免敏感地區問題）。 */
-fun Lang.code() = when (this) {
-    Lang.EN -> "EN"
-    Lang.JA -> "JP"
-    Lang.ZH -> "TC"
-    Lang.ZH_HANS -> "SC"
-}
-
-/** 依顯示模式回傳圖示：國旗或英文簡稱（全 App 共用）。 */
-fun Lang.icon(showFlags: Boolean) = if (showFlags) flag() else code()

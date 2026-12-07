@@ -1,56 +1,62 @@
 package com.llv.app.data
 
-enum class Lang(val code: String, val label: String) {
-    EN("en", "English"),
-    JA("ja", "日本語"),
-    ZH("zh", "中文"),
-    ZH_HANS("zh-Hans", "简中")
-}
+import java.util.Locale
+
+/** 文字系統：決定提示文字方向等（CJK 直排／拉丁文字旋轉）。 */
+enum class Script { CJK, LATIN }
 
 /**
- * A single vocabulary entry with English (+ KK phonetic), Japanese (word + kana reading),
- * Traditional Chinese (+ bopomofo 注音), and Simplified Chinese (+ pinyin 拼音).
+ * 語言中繼資料：所有語言相關的靜態資訊集中在這裡。
+ * 新增語言只需加一個 enum 值並補齊中繼資料，不必修改各畫面的 when 分支。
+ */
+enum class Lang(
+    val code: String,          // IETF 語言代碼（同時作為 JSON key）
+    val label: String,         // 本名（語言自身名稱，不隨 UI 語系）
+    val flag: String,          // 國旗 emoji
+    val shortCode: String,     // 英文簡稱（國旗关闭時顯示）
+    val ttsLocale: Locale,     // TTS 發音 locale
+    val script: Script,        // 文字系統
+    val speakReading: Boolean, // 發音時是否優先使用讀音（如日文假名）
+    val hello: String          // 語音回饋用的問候語（該語言自身）
+) {
+    EN("en", "English", "🇬🇧", "EN", Locale.US, Script.LATIN, false, "Hello"),
+    JA("ja", "日本語", "🇯🇵", "JP", Locale.JAPAN, Script.CJK, true, "こんにちは"),
+    ZH("zh", "中文", "🇹🇼", "TC", Locale.TRADITIONAL_CHINESE, Script.CJK, false, "哈囉"),
+    ZH_HANS("zh-Hans", "简中", "🇨🇳", "SC", Locale.SIMPLIFIED_CHINESE, Script.CJK, false, "你好")
+}
+
+/** 單一語言的單字文字＋讀音（如英文＋KK音標、日文＋假名、繁中＋注音、簡中＋拼音）。 */
+data class WordForm(val text: String = "", val reading: String = "")
+
+/**
+ * 單字：每种语言对应一个 WordForm（文字＋讀音），資料驅動。
+ * 新增語言時不必修改 Word 結構。
  */
 data class Word(
     val id: Long,
-    val en: String,
-    val phonetic: String,
-    val ja: String,
-    val jaKana: String,
-    val zh: String,
-    val zhHans: String = "",
-    val zhBopomofo: String = "",
-    val zhPinyin: String = ""
+    val forms: Map<Lang, WordForm>
 ) {
-    /** 列表/結算用的完整顯示（讀音以括號附註）。 */
-    fun display(lang: Lang): String = when (lang) {
-        Lang.EN -> if (phonetic.isNotBlank()) "$en（$phonetic）" else en
-        Lang.JA -> if (jaKana.isNotBlank()) "$ja（$jaKana）" else ja
-        Lang.ZH -> zh
-        Lang.ZH_HANS -> zhHans.ifBlank { zh }
-    }
+    fun text(lang: Lang): String = forms[lang]?.text?.trim() ?: ""
+    fun reading(lang: Lang): String = forms[lang]?.reading?.trim() ?: ""
+    fun hasText(lang: Lang): Boolean = text(lang).isNotBlank()
+
+    /** 題目語言與答案語言都有資料才作為考題（不完整單字不入題庫）。 */
+    fun isCompleteFor(prompt: Lang, target: Lang): Boolean = hasText(prompt) && hasText(target)
 
     /** 卡片用的主要文字（不含讀音）。 */
-    fun mainText(lang: Lang): String = when (lang) {
-        Lang.EN -> en
-        Lang.JA -> ja
-        Lang.ZH -> zh
-        Lang.ZH_HANS -> zhHans.ifBlank { zh }
+    fun mainText(lang: Lang): String = text(lang)
+
+    /** 列表/結算用的顯示：文字（讀音）。 */
+    fun display(lang: Lang): String {
+        val t = text(lang)
+        if (t.isBlank()) return ""
+        val r = reading(lang)
+        return if (r.isNotBlank()) "$t（$r）" else t
     }
 
-    /** 讀音：EN→KK音標、JA→假名、ZH→注音、ZH_HANS→拼音。 */
-    fun reading(lang: Lang): String = when (lang) {
-        Lang.EN -> phonetic
-        Lang.JA -> jaKana
-        Lang.ZH -> zhBopomofo
-        Lang.ZH_HANS -> zhPinyin
-    }
-
-    /** Pure text for speech synthesis (no parentheses). */
-    fun speechText(lang: Lang): String = when (lang) {
-        Lang.EN -> en
-        Lang.JA -> if (jaKana.isNotBlank()) jaKana else ja
-        Lang.ZH -> zh
-        Lang.ZH_HANS -> zhHans.ifBlank { zh }
+    /** 發音用的純文字（不含括號）。 */
+    fun speechText(lang: Lang): String {
+        val t = text(lang)
+        return if (lang.speakReading && reading(lang).isNotBlank()) reading(lang) else t
     }
 }

@@ -25,7 +25,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.llv.app.data.Lang
 import com.llv.app.data.Word
+import com.llv.app.data.WordForm
 import com.llv.app.ui.AppState
 import com.llv.app.ui.UiText
 
@@ -39,14 +41,9 @@ fun EditScreen(
     val existing = state.words.find { it.id == wordId }
     val isNew = existing == null
 
-    var en by remember { mutableStateOf(existing?.en ?: "") }
-    var phonetic by remember { mutableStateOf(existing?.phonetic ?: "") }
-    var ja by remember { mutableStateOf(existing?.ja ?: "") }
-    var jaKana by remember { mutableStateOf(existing?.jaKana ?: "") }
-    var zh by remember { mutableStateOf(existing?.zh ?: "") }
-    var zhHans by remember { mutableStateOf(existing?.zhHans ?: "") }
-    var zhBopomofo by remember { mutableStateOf(existing?.zhBopomofo ?: "") }
-    var zhPinyin by remember { mutableStateOf(existing?.zhPinyin ?: "") }
+    // 動態欄位：每個語言自動產生一組「單字＋讀音」（由 Lang 中繼資料驅動，新增語言不必改這裡）
+    val textStates = remember { Lang.entries.associateWith { mutableStateOf(existing?.text(it) ?: "") } }
+    val readingStates = remember { Lang.entries.associateWith { mutableStateOf(existing?.reading(it) ?: "") } }
 
     Scaffold(
         topBar = {
@@ -69,113 +66,40 @@ fun EditScreen(
                 .padding(padding)
                 .padding(16.dp)
         ) {
-            // 英文＋KK音標 一組
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                OutlinedTextField(
-                    value = en,
-                    onValueChange = { en = it },
-                    label = { Text(UiText.t(UiText.LABEL_EN)) },
-                    singleLine = true,
-                    modifier = Modifier.weight(1f)
-                )
-                OutlinedTextField(
-                    value = phonetic,
-                    onValueChange = { phonetic = it },
-                    label = { Text(UiText.t(UiText.LABEL_PHONETIC)) },
-                    singleLine = true,
-                    modifier = Modifier.weight(1f)
-                )
+            Lang.entries.forEach { lang ->
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    OutlinedTextField(
+                        value = textStates.getValue(lang).value,
+                        onValueChange = { textStates.getValue(lang).value = it },
+                        label = { Text(UiText.langLabel(lang)) },
+                        singleLine = true,
+                        modifier = Modifier.weight(1f)
+                    )
+                    OutlinedTextField(
+                        value = readingStates.getValue(lang).value,
+                        onValueChange = { readingStates.getValue(lang).value = it },
+                        label = { Text(UiText.readingName(lang)) },
+                        singleLine = true,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+                Spacer(Modifier.height(12.dp))
             }
             Spacer(Modifier.height(12.dp))
-
-            // 日文＋讀音（かな）一組
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                OutlinedTextField(
-                    value = ja,
-                    onValueChange = { ja = it },
-                    label = { Text(UiText.t(UiText.LABEL_JA)) },
-                    singleLine = true,
-                    modifier = Modifier.weight(1f)
-                )
-                OutlinedTextField(
-                    value = jaKana,
-                    onValueChange = { jaKana = it },
-                    label = { Text(UiText.t(UiText.LABEL_KANA)) },
-                    singleLine = true,
-                    modifier = Modifier.weight(1f)
-                )
-            }
-            Spacer(Modifier.height(12.dp))
-
-            // 中文（繁）＋注音 一組
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                OutlinedTextField(
-                    value = zh,
-                    onValueChange = { zh = it },
-                    label = { Text(UiText.t(UiText.LABEL_ZH)) },
-                    singleLine = true,
-                    modifier = Modifier.weight(1f)
-                )
-                OutlinedTextField(
-                    value = zhBopomofo,
-                    onValueChange = { zhBopomofo = it },
-                    label = { Text(UiText.t(UiText.LABEL_BOPOMOFO)) },
-                    singleLine = true,
-                    modifier = Modifier.weight(1f)
-                )
-            }
-            Spacer(Modifier.height(12.dp))
-
-            // 中文（簡）＋拼音 一組
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                OutlinedTextField(
-                    value = zhHans,
-                    onValueChange = { zhHans = it },
-                    label = { Text(UiText.t(UiText.LABEL_ZH_HANS)) },
-                    singleLine = true,
-                    modifier = Modifier.weight(1f)
-                )
-                OutlinedTextField(
-                    value = zhPinyin,
-                    onValueChange = { zhPinyin = it },
-                    label = { Text(UiText.t(UiText.LABEL_PINYIN)) },
-                    singleLine = true,
-                    modifier = Modifier.weight(1f)
-                )
-            }
-            Spacer(Modifier.height(24.dp))
             Button(
                 onClick = {
-                    if (en.isNotBlank() && ja.isNotBlank() && zh.isNotBlank()) {
-                        state.upsert(
-                            Word(
-                                id = if (isNew) state.nextId() else wordId,
-                                en = en.trim(),
-                                phonetic = phonetic.trim(),
-                                ja = ja.trim(),
-                                jaKana = jaKana.trim(),
-                                zh = zh.trim(),
-                                zhHans = zhHans.trim(),
-                                zhBopomofo = zhBopomofo.trim(),
-                                zhPinyin = zhPinyin.trim()
-                            )
-                        )
-                        onBack()
-                    }
+                    // 只存入有內容的語言表單
+                    val forms = Lang.entries
+                        .map { it to WordForm(textStates.getValue(it).value.trim(), readingStates.getValue(it).value.trim()) }
+                        .filter { it.second.text.isNotBlank() || it.second.reading.isNotBlank() }
+                        .toMap()
+                    state.upsert(Word(id = if (isNew) state.nextId() else wordId, forms = forms))
+                    onBack()
                 },
-                enabled = en.isNotBlank() && ja.isNotBlank() && zh.isNotBlank(),
+                enabled = Lang.entries.any { textStates.getValue(it).value.isNotBlank() },
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Text(UiText.t(UiText.SAVE))

@@ -69,7 +69,7 @@ fun HomeScreen(
     val prompt = state.promptLang
     val target = state.targetLang
 
-    // TTS：開關開啟時用「測驗語言」讀一声哈囉回饋
+    // TTS：開關開啟時用「測驗語言」讀問候語回饋
     val context = LocalContext.current
     var tts by remember { mutableStateOf<TextToSpeech?>(null) }
     DisposableEffect(prompt) {
@@ -77,14 +77,11 @@ fun HomeScreen(
         t = TextToSpeech(context) { status ->
             val inst = t
             if (inst != null && status == TextToSpeech.SUCCESS) {
-                inst.setLanguage(
-                    when (prompt) {
-                        Lang.EN -> Locale.US
-                        Lang.JA -> Locale.JAPAN
-                        Lang.ZH -> Locale.TRADITIONAL_CHINESE
-                        Lang.ZH_HANS -> Locale.SIMPLIFIED_CHINESE
-                    }
-                )
+                val result = inst.setLanguage(prompt.ttsLocale)
+                // 裝置缺少該語言語音時 fallback 到英文
+                if (result == TextToSpeech.LANG_MISSING_DATA || result == TextToSpeech.LANG_NOT_SUPPORTED) {
+                    inst.setLanguage(Locale.US)
+                }
                 tts = inst
             }
         }
@@ -127,32 +124,34 @@ fun HomeScreen(
 
             Card(modifier = Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(16.dp)) {
-                    // 圖示模式切換：國旗 ↔ 語系英文簡稱（避免敏感地區國旗問題）
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.End
-                    ) {
-                        OutlinedButton(onClick = { state.showFlags = !state.showFlags }) {
-                            Icon(
-                                Icons.Default.Language,
-                                contentDescription = null,
-                                tint = if (state.showFlags) SoundOnGreen else MaterialTheme.colorScheme.error,
-                                modifier = Modifier.size(18.dp)
-                            )
-                            Spacer(Modifier.width(6.dp))
-                            Text(
-                                UiText.t(UiText.TOGGLE_ICON_MODE),
-                                color = if (state.showFlags) SoundOnGreen else MaterialTheme.colorScheme.error
-                            )
+                    // 圖示模式切換：國旗 ↔ 語系英文簡稱（系統為簡中時強制簡稱、隱藏按鈕）
+                    if (!state.forceCodeMode) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.End
+                        ) {
+                            OutlinedButton(onClick = { state.showFlags = !state.showFlags }) {
+                                Icon(
+                                    Icons.Default.Language,
+                                    contentDescription = null,
+                                    tint = if (state.showFlags) SoundOnGreen else MaterialTheme.colorScheme.error,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                                Spacer(Modifier.width(6.dp))
+                                Text(
+                                    UiText.t(UiText.TOGGLE_ICON_MODE),
+                                    color = if (state.showFlags) SoundOnGreen else MaterialTheme.colorScheme.error
+                                )
+                            }
                         }
+                        Spacer(Modifier.height(12.dp))
                     }
-                    Spacer(Modifier.height(12.dp))
 
                     // 答案語言先選（下拉選單，四種語言都可選）
                     LangDropdown(
                         label = UiText.t(UiText.TARGET_LABEL),
                         selected = target,
-                        showFlags = state.showFlags,
+                        showFlags = state.effectiveShowFlags,
                         isSelectable = { true },
                         onSelect = { lang ->
                             state.targetLang = lang
@@ -168,7 +167,7 @@ fun HomeScreen(
                     LangDropdown(
                         label = UiText.t(UiText.PROMPT_LABEL),
                         selected = prompt,
-                        showFlags = state.showFlags,
+                        showFlags = state.effectiveShowFlags,
                         isSelectable = { it != target },
                         onSelect = { state.promptLang = it }
                     )
@@ -191,15 +190,9 @@ fun HomeScreen(
                                 val enabled = !state.soundEnabled
                                 state.soundEnabled = enabled
                                 if (enabled) {
-                                    // 反饋：用當下測驗語言讀「哈囉」，提醒已開啟並確認音量
-                                    val hello = when (prompt) {
-                                        Lang.EN -> "Hello"
-                                        Lang.JA -> "こんにちは"
-                                        Lang.ZH -> "哈囉"
-                                        Lang.ZH_HANS -> "你好"
-                                    }
+                                    // 反饋：用當下測驗語言讀問候語（取自 Lang 中繼資料），提醒已開啟並確認音量
                                     tts?.speak(
-                                        hello,
+                                        prompt.hello,
                                         TextToSpeech.QUEUE_FLUSH,
                                         null,
                                         "llv_hello"

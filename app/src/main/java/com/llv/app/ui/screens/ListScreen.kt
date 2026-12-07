@@ -33,7 +33,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.withStyle
@@ -56,15 +56,12 @@ fun ListScreen(
     var query by remember { mutableStateOf("") }
     var deleting by remember { mutableStateOf<Word?>(null) }
 
-    val filtered = state.words.filter {
-        query.isBlank() ||
-            it.en.contains(query, ignoreCase = true) ||
-            it.ja.contains(query) ||
-            it.jaKana.contains(query) ||
-            it.zh.contains(query) ||
-            it.zhHans.contains(query) ||
-            it.zhPinyin.contains(query, ignoreCase = true) ||
-            it.zhBopomofo.contains(query)
+    // 動態搜尋：遍歷所有語言的文字與讀音
+    val filtered = state.words.filter { w ->
+        query.isBlank() || Lang.entries.any { l ->
+            w.text(l).contains(query, ignoreCase = true) ||
+                w.reading(l).contains(query, ignoreCase = true)
+        }
     }
 
     Scaffold(
@@ -107,7 +104,7 @@ fun ListScreen(
                 items(filtered, key = { it.id }) { word ->
                     WordCard(
                         word = word,
-                        showFlags = state.showFlags,
+                        showFlags = state.effectiveShowFlags,
                         onEdit = { onEdit(word.id) },
                         onDelete = { deleting = word }
                     )
@@ -120,7 +117,12 @@ fun ListScreen(
         AlertDialog(
             onDismissRequest = { deleting = null },
             title = { Text(UiText.t(UiText.CONFIRM_DELETE)) },
-            text = { Text("${word.en} / ${word.ja} / ${word.zh}") },
+            text = {
+                Text(
+                    Lang.entries.filter { word.hasText(it) }
+                        .joinToString(" / ") { word.display(it) }
+                )
+            },
             confirmButton = {
                 TextButton(onClick = {
                     state.delete(word.id)
@@ -141,6 +143,8 @@ private fun WordCard(
     onEdit: () -> Unit,
     onDelete: () -> Unit
 ) {
+    // 動態列：每個有資料的語言顯示一行（第一行較粗）
+    val langs = Lang.entries.filter { word.hasText(it) }
     Card(modifier = Modifier.fillMaxWidth()) {
         Row(
             modifier = Modifier
@@ -149,19 +153,14 @@ private fun WordCard(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Column(modifier = Modifier.weight(1f)) {
-                Text(iconLabel(Lang.EN, showFlags, word.display(Lang.EN)), style = MaterialTheme.typography.titleMedium)
-                Text(
-                    iconLabel(Lang.JA, showFlags, word.ja + if (word.jaKana.isNotBlank()) "（${word.jaKana}）" else ""),
-                    style = MaterialTheme.typography.bodyMedium
-                )
-                Text(
-                    iconLabel(Lang.ZH, showFlags, word.zh + if (word.zhBopomofo.isNotBlank()) "（${word.zhBopomofo}）" else ""),
-                    style = MaterialTheme.typography.bodyMedium
-                )
-                if (word.zhHans.isNotBlank()) {
+                langs.forEachIndexed { i, lang ->
                     Text(
-                        iconLabel(Lang.ZH_HANS, showFlags, word.zhHans + if (word.zhPinyin.isNotBlank()) "（${word.zhPinyin}）" else ""),
-                        style = MaterialTheme.typography.bodyMedium
+                        iconLabel(lang, showFlags, word.display(lang)),
+                        style = if (i == 0) {
+                            MaterialTheme.typography.titleMedium
+                        } else {
+                            MaterialTheme.typography.bodyMedium
+                        }
                     )
                 }
             }
@@ -177,9 +176,9 @@ private fun WordCard(
 
 /** 圖示＋文字：圖示部分依模式 coloring（簡稱模式用主題 error 紅）。 */
 @Composable
-private fun iconLabel(lang: Lang, showFlags: Boolean, rest: String): androidx.compose.ui.text.AnnotatedString {
+private fun iconLabel(lang: Lang, showFlags: Boolean, rest: String): AnnotatedString {
     val color = lang.iconColor(showFlags)
-    return androidx.compose.ui.text.buildAnnotatedString {
+    return buildAnnotatedString {
         withStyle(SpanStyle(color = color)) {
             append("${lang.icon(showFlags)} ")
         }
