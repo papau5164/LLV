@@ -127,68 +127,86 @@ fun StudySetupScreen(
             )
             Spacer(Modifier.height(12.dp))
 
-            // ---- 卡片2：篩選條件 ----
+            // ---- 卡片2：篩選條件（可縮闔，每次進入預設縮闔）----
+            var filterExpanded by remember { mutableStateOf(false) }
             SectionCard {
-                Text(
-                    UiText.t(UiText.FILTER_CONDITIONS),
-                    style = MaterialTheme.typography.titleMedium
-                )
-                Spacer(Modifier.height(8.dp))
-                // 未測驗過單字必定加入（每次開啟預設勾選）
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clickable { state.includeNeverTested = !state.includeNeverTested },
+                        .clickable { filterExpanded = !filterExpanded },
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Checkbox(
-                        checked = state.includeNeverTested,
-                        onCheckedChange = { state.includeNeverTested = it }
+                    Text(
+                        UiText.t(UiText.FILTER_CONDITIONS),
+                        style = MaterialTheme.typography.titleMedium,
+                        modifier = Modifier.weight(1f)
                     )
-                    Column {
-                        Text(
-                            UiText.t(UiText.INCLUDE_UNTESTED),
-                            style = MaterialTheme.typography.bodyMedium
-                        )
-                        Text(
-                            UiText.t(UiText.UNTESTED_HINT),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
+                    Icon(
+                        imageVector = if (filterExpanded) Icons.Filled.ArrowDropUp
+                        else Icons.Filled.ArrowDropDown,
+                        contentDescription = null
+                    )
                 }
-                HorizontalDivider(
-                    modifier = Modifier.padding(vertical = 10.dp),
-                    thickness = 1.dp,
-                    color = MaterialTheme.colorScheme.outlineVariant
-                )
-                // 挑出常錯字（選出）：只挑出錯 N 次以上的單字
-                FilterBlock(
-                    name = UiText.t(UiText.WRONG_FILTER),
-                    checked = state.frequentWrongOnly,
-                    onCheckedChange = { state.frequentWrongOnly = it },
-                    prefix = UiText.t(UiText.WRONG_PREFIX),
-                    value = state.wrongMin,
-                    range = wrongRange,
-                    onValueChange = { state.wrongMin = it },
-                    correctionChecked = state.wrongUseCorrectAdj,
-                    onCorrectionChange = { state.wrongUseCorrectAdj = it },
-                    correctionLabel = UiText.t(UiText.WRONG_CORRECT_ADJ)
-                )
-                Spacer(Modifier.height(10.dp))
-                // 剔除熟悉字（剔除）：對 N 次以上的熟悉字不出現（與挑出常錯字可並存）
-                FilterBlock(
-                    name = UiText.t(UiText.CORRECT_FILTER),
-                    checked = state.correctOverOnly,
-                    onCheckedChange = { state.correctOverOnly = it },
-                    prefix = UiText.t(UiText.CORRECT_PREFIX),
-                    value = state.correctMin,
-                    range = correctRange,
-                    onValueChange = { state.correctMin = it },
-                    correctionChecked = state.correctUseWrongAdj,
-                    onCorrectionChange = { state.correctUseWrongAdj = it },
-                    correctionLabel = UiText.t(UiText.CORRECT_WRONG_ADJ)
-                )
+                if (filterExpanded) {
+                    Spacer(Modifier.height(8.dp))
+                    // 未測驗過單字必定加入（每次開啟預設勾選）
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable {
+                                state.includeNeverTested = !state.includeNeverTested
+                            },
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Checkbox(
+                            checked = state.includeNeverTested,
+                            onCheckedChange = { state.includeNeverTested = it }
+                        )
+                        Column {
+                            Text(
+                                UiText.t(UiText.INCLUDE_UNTESTED),
+                                style = MaterialTheme.typography.bodyMedium
+                            )
+                            Text(
+                                UiText.t(UiText.UNTESTED_HINT),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                    HorizontalDivider(
+                        modifier = Modifier.padding(vertical = 10.dp),
+                        thickness = 1.dp,
+                        color = MaterialTheme.colorScheme.outlineVariant
+                    )
+                    // 挑出常錯字（選出）：只挑出錯 N 次以上的單字
+                    FilterBlock(
+                        name = UiText.t(UiText.WRONG_FILTER),
+                        checked = state.frequentWrongOnly,
+                        onCheckedChange = { state.frequentWrongOnly = it },
+                        prefix = UiText.t(UiText.WRONG_PREFIX),
+                        value = state.wrongMin,
+                        range = wrongRange,
+                        onValueChange = { state.wrongMin = it },
+                        correctionChecked = state.wrongUseCorrectAdj,
+                        onCorrectionChange = { state.wrongUseCorrectAdj = it },
+                        correctionLabel = UiText.t(UiText.WRONG_CORRECT_ADJ)
+                    )
+                    Spacer(Modifier.height(10.dp))
+                    // 剔除熟悉字（剔除）：對 N 次以上的熟悉字不出現（與挑出常錯字可並存）
+                    FilterBlock(
+                        name = UiText.t(UiText.CORRECT_FILTER),
+                        checked = state.correctOverOnly,
+                        onCheckedChange = { state.correctOverOnly = it },
+                        prefix = UiText.t(UiText.CORRECT_PREFIX),
+                        value = state.correctMin,
+                        range = correctRange,
+                        onValueChange = { state.correctMin = it },
+                        correctionChecked = state.correctUseWrongAdj,
+                        onCorrectionChange = { state.correctUseWrongAdj = it },
+                        correctionLabel = UiText.t(UiText.CORRECT_WRONG_ADJ)
+                    )
+                }
             }
             Spacer(Modifier.height(12.dp))
 
