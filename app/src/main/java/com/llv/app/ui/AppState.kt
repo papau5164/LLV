@@ -67,13 +67,13 @@ class AppState(context: Context) {
     /** 常錯字：是否包含總正確次數修正（勾選時改比對 wrong − correct）。 */
     var wrongUseCorrectAdj by mutableStateOf(false)
 
-    /** 正確超過 ○ 次篩選開關。 */
+    /** 熟悉字過濾開關（剔除）：對 ○ 次以上的熟悉字不出現。 */
     var correctOverOnly by mutableStateOf(false)
 
-    /** 正確超過 ○ 次（嚴格大於）。 */
+    /** 熟悉字門檻：對 ○ 次以上（≥）。 */
     var correctMin by mutableStateOf(5)
 
-    /** 正確篩選：是否包含總錯誤次數修正（勾選時改比對 correct − wrong）。 */
+    /** 熟悉字：是否包含總錯誤次數修正（勾選時改比對 correct − wrong）。 */
     var correctUseWrongAdj by mutableStateOf(false)
 
     /** 隨機測驗數量（-1＝全部）。 */
@@ -95,10 +95,10 @@ class AppState(context: Context) {
             // 常錯字：錯 N 次以上；勾選「包含總正確次數修正」時改比對 wrong − correct
             val wrongOk = !frequentWrongOnly ||
                 (if (wrongUseCorrectAdj) s.wrong - s.correct else s.wrong) >= wrongMin
-            // 熟悉字：對 N 次以上；勾選「包含總錯誤次數修正」時改比對 correct − wrong
-            val correctOk = !correctOverOnly ||
+            // 熟悉字（剔除）：對 N 次以上的熟悉字不出現；與常錯字（選出）方向相反、可並存
+            val familiarOut = correctOverOnly &&
                 (if (correctUseWrongAdj) s.correct - s.wrong else s.correct) >= correctMin
-            wrongOk && correctOk
+            wrongOk && !familiarOut
         }
     }
 

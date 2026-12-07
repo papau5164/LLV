@@ -32,7 +32,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -59,8 +58,6 @@ fun StudySetupScreen(
     val effectiveQuiz =
         if (state.quizCount < 0 || state.quizCount > pool.size) pool.size
         else state.quizCount
-    // 互斥：常錯字啟用時，熟悉字反灰無法使用
-    val correctEnabled = !state.frequentWrongOnly
     val allTagsSelected =
         state.tags.isNotEmpty() && state.tags.all { it.id in state.studyTags }
 
@@ -141,44 +138,34 @@ fun StudySetupScreen(
                 Spacer(Modifier.height(12.dp))
             }
 
-            // ---- 常錯字：錯 N 次以上＋勾選「包含總正確次數修正」 ----
+            // ---- 常錯字（選出）：只選出錯 N 次以上的單字 ----
             FilterBlock(
                 name = UiText.t(UiText.WRONG_FILTER),
                 checked = state.frequentWrongOnly,
-                onCheckedChange = {
-                    state.frequentWrongOnly = it
-                    // 互斥：啟用常錯字時關閉熟悉字
-                    if (it) state.correctOverOnly = false
-                },
+                onCheckedChange = { state.frequentWrongOnly = it },
                 prefix = UiText.t(UiText.WRONG_PREFIX),
                 value = state.wrongMin,
                 range = 1..50,
                 onValueChange = { state.wrongMin = it },
-                enabled = true,
                 correctionChecked = state.wrongUseCorrectAdj,
                 onCorrectionChange = { state.wrongUseCorrectAdj = it },
                 correctionLabel = UiText.t(UiText.WRONG_CORRECT_ADJ)
             )
             Spacer(Modifier.height(8.dp))
 
-            // ---- 熟悉字：對 N 次以上＋勾選「包含總錯誤次數修正」（常錯字啟用時反灰） ----
-            Column(
-                modifier = Modifier.alpha(if (correctEnabled) 1f else 0.4f)
-            ) {
-                FilterBlock(
-                    name = UiText.t(UiText.CORRECT_FILTER),
-                    checked = state.correctOverOnly && correctEnabled,
-                    onCheckedChange = { state.correctOverOnly = it },
-                    prefix = UiText.t(UiText.CORRECT_PREFIX),
-                    value = state.correctMin,
-                    range = 1..50,
-                    onValueChange = { state.correctMin = it },
-                    enabled = correctEnabled,
-                    correctionChecked = state.correctUseWrongAdj,
-                    onCorrectionChange = { state.correctUseWrongAdj = it },
-                    correctionLabel = UiText.t(UiText.CORRECT_WRONG_ADJ)
-                )
-            }
+            // ---- 熟悉字（剔除）：對 N 次以上的熟悉字不出現（與常錯字可並存） ----
+            FilterBlock(
+                name = UiText.t(UiText.CORRECT_FILTER),
+                checked = state.correctOverOnly,
+                onCheckedChange = { state.correctOverOnly = it },
+                prefix = UiText.t(UiText.CORRECT_PREFIX),
+                value = state.correctMin,
+                range = 1..50,
+                onValueChange = { state.correctMin = it },
+                correctionChecked = state.correctUseWrongAdj,
+                onCorrectionChange = { state.correctUseWrongAdj = it },
+                correctionLabel = UiText.t(UiText.CORRECT_WRONG_ADJ)
+            )
             Spacer(Modifier.height(20.dp))
 
             // ---- 目前選擇的總單字量（字體放大）----
@@ -254,7 +241,6 @@ private fun FilterBlock(
     value: Int,
     range: IntRange,
     onValueChange: (Int) -> Unit,
-    enabled: Boolean,
     correctionChecked: Boolean,
     onCorrectionChange: (Boolean) -> Unit,
     correctionLabel: String
@@ -264,7 +250,6 @@ private fun FilterBlock(
         verticalAlignment = Alignment.CenterVertically
     ) {
         Checkbox(
-            enabled = enabled,
             checked = checked,
             onCheckedChange = onCheckedChange
         )
@@ -273,7 +258,7 @@ private fun FilterBlock(
             style = MaterialTheme.typography.titleSmall,
             modifier = Modifier.weight(1f)
         )
-        if (checked && enabled) {
+        if (checked) {
             Row(
                 modifier = Modifier.clickable { onCorrectionChange(!correctionChecked) },
                 verticalAlignment = Alignment.CenterVertically
@@ -307,7 +292,6 @@ private fun FilterBlock(
                 value = value,
                 range = range,
                 onValueChange = onValueChange,
-                enabled = enabled,
                 modifier = Modifier.weight(1f)
             )
             Text(
