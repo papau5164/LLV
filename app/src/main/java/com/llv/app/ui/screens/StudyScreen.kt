@@ -20,17 +20,22 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.ArrowDropDown
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.DeleteSweep
 import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material.icons.filled.VolumeOff
 import androidx.compose.material.icons.filled.VolumeUp
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CenterAlignedTopAppBar
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -39,6 +44,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -97,6 +103,8 @@ fun StudyScreen(
     // 答案面語言切換：僅當下單字有效（換下一字即重設），不影響 App 語系
     var answerLangOverride by remember { mutableStateOf<Lang?>(null) }
     val answerLang = answerLangOverride ?: targetLang
+    // 清除測驗紀錄確認對話框
+    var showClearDialog by remember { mutableStateOf(false) }
 
     // 語音合成（TTS）：每次發音前先切換該語言的 locale
     val context = LocalContext.current
@@ -374,13 +382,19 @@ fun StudyScreen(
                 tagNames = state.tagNamesOf(word),
                 stats = state.statsOf(word.id)
             ) {
-                // 點擊卡片：用題目語言發音
-                speak(promptLang, word.speechText(promptLang))
+                // 點擊卡片：答案面＝答案（答案語言）＋題目（題目語言）都朗讀；題目面＝唸題目
+                if (revealed) {
+                    speak(answerLang, word.speechText(answerLang))
+                    speak(promptLang, word.speechText(promptLang), TextToSpeech.QUEUE_ADD)
+                } else {
+                    speak(promptLang, word.speechText(promptLang))
+                }
             }
 
-            // 答案面工具列：答案語言切換（僅當下單字）＋清除此單字測驗紀錄
+            // 答案面工具列：答案語言切換（下拉選單，僅當下單字）＋清除此單字測驗紀錄
             if (revealed) {
                 Spacer(Modifier.height(8.dp))
+                var langMenuOpen by remember { mutableStateOf(false) }
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically
@@ -391,30 +405,65 @@ fun StudyScreen(
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     Spacer(Modifier.width(6.dp))
-                    Lang.entries.filter { word.hasText(it) }.forEach { lang ->
-                        val active = lang == answerLang
-                        Box(
+                    // 答案語言下拉選單（錨定下方 Box；空間不足自動翻轉、內容可滾動）
+                    Box {
+                        Row(
                             modifier = Modifier
-                                .padding(horizontal = 3.dp)
                                 .border(
-                                    width = if (active) 2.dp else 1.dp,
-                                    color = if (active) MaterialTheme.colorScheme.primary
-                                    else MaterialTheme.colorScheme.outlineVariant,
+                                    width = 1.dp,
+                                    color = MaterialTheme.colorScheme.outlineVariant,
                                     shape = RoundedCornerShape(6.dp)
                                 )
-                                .clickable { answerLangOverride = lang }
-                                .padding(horizontal = 8.dp, vertical = 4.dp)
+                                .clickable { langMenuOpen = !langMenuOpen }
+                                .padding(horizontal = 8.dp, vertical = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
-                                lang.icon(state.effectiveShowFlags),
+                                answerLang.icon(state.effectiveShowFlags),
                                 style = MaterialTheme.typography.titleSmall,
-                                color = lang.iconColor(state.effectiveShowFlags)
+                                color = answerLang.iconColor(state.effectiveShowFlags)
                             )
+                            Spacer(Modifier.width(2.dp))
+                            Icon(
+                                Icons.Filled.ArrowDropDown,
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
+                        DropdownMenu(
+                            expanded = langMenuOpen,
+                            onDismissRequest = { langMenuOpen = false }
+                        ) {
+                            Lang.entries.filter { word.hasText(it) }.forEach { lang ->
+                                DropdownMenuItem(
+                                    leadingIcon = {
+                                        Text(
+                                            lang.icon(state.effectiveShowFlags),
+                                            style = MaterialTheme.typography.titleMedium
+                                        )
+                                    },
+                                    text = { Text(lang.label) },
+                                    trailingIcon = {
+                                        if (lang == answerLang) {
+                                            Icon(
+                                                Icons.Filled.Check,
+                                                contentDescription = null,
+                                                tint = MaterialTheme.colorScheme.primary,
+                                                modifier = Modifier.size(18.dp)
+                                            )
+                                        }
+                                    },
+                                    onClick = {
+                                        answerLangOverride = lang
+                                        langMenuOpen = false
+                                    }
+                                )
+                            }
                         }
                     }
                     Spacer(Modifier.weight(1f))
                     IconButton(
-                        onClick = { state.clearStats(word.id) },
+                        onClick = { showClearDialog = true },
                         modifier = Modifier.size(36.dp)
                     ) {
                         Icon(
@@ -425,6 +474,26 @@ fun StudyScreen(
                         )
                     }
                 }
+            }
+
+            // 清除測驗紀錄確認對話框
+            if (showClearDialog) {
+                AlertDialog(
+                    onDismissRequest = { showClearDialog = false },
+                    title = { Text(UiText.t(UiText.CLEAR_RECORD_TITLE)) },
+                    text = { Text(UiText.t(UiText.CLEAR_RECORD_MSG)) },
+                    confirmButton = {
+                        TextButton(onClick = {
+                            state.clearStats(word.id)
+                            showClearDialog = false
+                        }) { Text(UiText.t(UiText.CONFIRM)) }
+                    },
+                    dismissButton = {
+                        TextButton(onClick = { showClearDialog = false }) {
+                            Text(UiText.t(UiText.CANCEL))
+                        }
+                    }
+                )
             }
 
             Spacer(Modifier.height(if (revealed) 12.dp else 24.dp))

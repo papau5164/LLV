@@ -260,6 +260,22 @@ object UiText {
         Lang.EN to "Cancel", Lang.JA to "キャンセル",
         Lang.ZH to "取消", Lang.ZH_HANS to "取消"
     )
+    val CONFIRM = mapOf(
+        Lang.EN to "OK", Lang.JA to "OK",
+        Lang.ZH to "確定", Lang.ZH_HANS to "确定"
+    )
+    val CLEAR_RECORD_TITLE = mapOf(
+        Lang.EN to "Clear test record",
+        Lang.JA to "テスト記録を消去",
+        Lang.ZH to "清除測驗紀錄",
+        Lang.ZH_HANS to "清除测验纪录"
+    )
+    val CLEAR_RECORD_MSG = mapOf(
+        Lang.EN to "Reset this word's test record to zero?\n(This affects the \"familiar\" and \"frequently-wrong\" filters)",
+        Lang.JA to "この単語のテスト記録をゼロにリセットしますか？\n(「習得単語」「頻出ミス」フィルターに影響します)",
+        Lang.ZH to "是否將目前單字的測驗紀錄歸零\n(將影響「熟悉字」與「常錯字」篩選)",
+        Lang.ZH_HANS to "是否将目前单词的测验纪录归零\n(将影响「熟悉字」与「常错字」筛选)"
+    )
 
     // ---- Edit ----
     val ADD_WORD = mapOf(
