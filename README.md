@@ -14,6 +14,9 @@
 
 ## 📸 介面預覽 / 画面プレビュー / UI Preview
 
+> 範例：母語（答案語言）＝英文、測驗語言＝日文 → App 語系跟隨答案語言，介面顯示英文。
+> Example: Answer＝English, Test＝Japanese → UI follows the answer language (English).
+
 | 首頁 Home | 答題 Study | 結果 Results |
 |:---:|:---:|:---:|
 | ![Home](docs/screens/home.svg) | ![Study](docs/screens/study.svg) | ![Results](docs/screens/results.svg) |

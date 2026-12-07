@@ -1,27 +1,36 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="320" height="640" viewBox="0 0 320 640">
-  <rect width="320" height="640" rx="24" fill="#FBF8FD"/>
-  <!-- Top bar -->
-  <text x="24" y="48" font-family="sans-serif" font-size="20" font-weight="bold" fill="#1B1B1F">背單字</text>
-  <text x="288" y="48" font-family="sans-serif" font-size="20" text-anchor="end">🔊</text>
-  <!-- progress -->
-  <rect x="16" y="66" width="288" height="6" rx="3" fill="#E8DEF8"/>
-  <rect x="16" y="66" width="72" height="6" rx="3" fill="#1565C0"/>
-  <text x="304" y="92" font-family="sans-serif" font-size="12" fill="#79747E" text-anchor="end">1 / 10</text>
-  <!-- flash card front -->
-  <rect x="16" y="104" width="288" height="280" rx="16" fill="#F9DEDC" opacity="0.35"/>
-  <rect x="16" y="104" width="288" height="280" rx="16" fill="none" stroke="#CAC4D0"/>
-  <text x="160" y="160" font-family="sans-serif" font-size="34" text-anchor="middle">🇬🇧</text>
-  <text x="160" y="240" font-family="sans-serif" font-size="36" font-weight="bold" fill="#1565C0" text-anchor="middle">water</text>
-  <text x="160" y="276" font-family="sans-serif" font-size="19" fill="#49454F" text-anchor="middle">ˈwɑtɚ</text>
-  <text x="160" y="360" font-family="sans-serif" font-size="14" fill="#43A047" text-anchor="middle">點擊卡片聽發音</text>
-  <!-- show answer button -->
-  <rect x="16" y="410" width="288" height="52" rx="26" fill="#1565C0"/>
-  <text x="160" y="442" font-family="sans-serif" font-size="16" fill="#FFFFFF" text-anchor="middle">看答案</text>
-  <!-- flipped card (back) illustration -->
-  <rect x="16" y="486" width="288" height="130" rx="16" fill="#FFE082" opacity="0.3"/>
-  <rect x="16" y="486" width="288" height="130" rx="16" fill="none" stroke="#CAC4D0" stroke-dasharray="4"/>
-  <text x="160" y="516" font-family="sans-serif" font-size="20" text-anchor="middle">🇯🇵</text>
-  <text x="160" y="552" font-family="sans-serif" font-size="26" font-weight="bold" fill="#1565C0" text-anchor="middle">水</text>
-  <text x="160" y="576" font-family="sans-serif" font-size="15" fill="#49454F" text-anchor="middle">みず</text>
-  <text x="160" y="600" font-family="sans-serif" font-size="12" fill="#79747E" text-anchor="middle">🇬🇧 water（ˈwɑtɚ）</text>
+<svg xmlns="http://www.w3.org/2000/svg" width="360" height="640" viewBox="0 0 360 640" font-family="Roboto, sans-serif">
+  <rect width="360" height="640" fill="#FEF7FF"/>
+
+  <!-- CenterAlignedTopAppBar -->
+  <g fill="#1D1B20">
+    <path d="M20 24l-8 8 8 8 1.4 1.4L26.8 36 21.4 30.6 28 24z" transform="translate(4,4)"/>
+  </g>
+  <text x="180" y="40" font-size="22" font-weight="400" fill="#1D1B20" text-anchor="middle">Studying: Japanese → English</text>
+  <!-- VolumeOff action (sound default OFF) -->
+  <g transform="translate(316,20)" fill="#49454F">
+    <path d="M4 8v6h4l5 5V3L8 8H4z"/>
+    <path d="M15.4 6.6L14 8l2 2-2 2 1.4 1.4 2-2 2 2L20.8 12l-2-2 2-2-1.4-1.4-2 2z"/>
+  </g>
+
+  <!-- LinearProgressIndicator (1/10) -->
+  <rect x="16" y="76" width="328" height="4" rx="2" fill="#EADDFF"/>
+  <rect x="16" y="76" width="33" height="4" rx="2" fill="#1565C0"/>
+  <text x="344" y="102" font-size="12" fill="#1D1B20" text-anchor="end">1 / 10</text>
+
+  <!-- FlashCard front (surfaceVariant, 280dp) -->
+  <rect x="16" y="118" width="328" height="280" rx="12" fill="#E7E0EC"/>
+  <!-- flag (headlineSmall) -->
+  <text x="180" y="196" font-size="26" text-anchor="middle">🇯🇵</text>
+  <!-- word 水 (headlineLarge 32, primary blue) -->
+  <text x="180" y="256" font-size="32" fill="#1565C0" text-anchor="middle">水</text>
+  <!-- reading みず (titleMedium 16, grey) -->
+  <text x="180" y="284" font-size="16" font-weight="500" fill="#49454F" text-anchor="middle">みず</text>
+  <!-- hint (silent mode → error red, bodyMedium) -->
+  <text x="180" y="382" font-size="14" fill="#B3261E" text-anchor="middle">Silent mode is on</text>
+
+  <!-- Show answer button -->
+  <rect x="16" y="422" width="328" height="40" rx="20" fill="#1565C0"/>
+  <text x="180" y="447" font-size="14" font-weight="500" fill="#FFFFFF" text-anchor="middle">Show answer</text>
+
+  <text x="180" y="600" font-size="12" fill="#79747E" text-anchor="middle">翻牌後：上面 🇬🇧 water（ˈwɑtɚ）、下面 🇯🇵 水（みず）</text>
 </svg>

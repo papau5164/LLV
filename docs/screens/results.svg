@@ -1,23 +1,34 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="320" height="640" viewBox="0 0 320 640">
-  <rect width="320" height="640" rx="24" fill="#FBF8FD"/>
-  <text x="160" y="70" font-family="sans-serif" font-size="44" text-anchor="middle">🎉</text>
-  <text x="160" y="116" font-family="sans-serif" font-size="24" font-weight="bold" fill="#1B1B1F" text-anchor="middle">測驗完成！</text>
-  <text x="160" y="152" font-family="sans-serif" font-size="16" fill="#43A047" text-anchor="middle">答對 8 / 10</text>
-  <!-- practice wrong -->
-  <rect x="16" y="180" width="288" height="52" rx="26" fill="#1565C0"/>
-  <text x="160" y="212" font-family="sans-serif" font-size="16" fill="#FFFFFF" text-anchor="middle">🔁 只練錯的單字（2 個）</text>
-  <!-- restart -->
-  <rect x="16" y="244" width="288" height="52" rx="26" fill="none" stroke="#1565C0"/>
-  <text x="160" y="276" font-family="sans-serif" font-size="16" fill="#1565C0" text-anchor="middle">重新開始全部</text>
-  <!-- review list -->
-  <text x="24" y="330" font-family="sans-serif" font-size="17" font-weight="bold" fill="#1B1B1F">需要加強的單字</text>
-  <rect x="16" y="344" width="288" height="64" rx="12" fill="#FFFFFF" stroke="#CAC4D0"/>
-  <text x="40" y="372" font-family="sans-serif" font-size="18" font-weight="bold" fill="#1565C0">water</text>
-  <text x="40" y="394" font-family="sans-serif" font-size="13" fill="#49454F">ˈwɑtɚ · 水（みず）</text>
-  <text x="288" y="380" font-family="sans-serif" font-size="18" text-anchor="end">🇬🇧</text>
-  <rect x="16" y="416" width="288" height="64" rx="12" fill="#FFFFFF" stroke="#CAC4D0"/>
-  <text x="40" y="444" font-family="sans-serif" font-size="18" font-weight="bold" fill="#1565C0">book</text>
-  <text x="40" y="466" font-family="sans-serif" font-size="13" fill="#49454F">ˈbʊk · 本（ほん）</text>
-  <text x="288" y="452" font-family="sans-serif" font-size="18" text-anchor="end">🇬🇧</text>
-  <text x="160" y="600" font-family="sans-serif" font-size="12" fill="#79747E" text-anchor="middle">❌ 答錯的單字會自動收集，可重複練習</text>
+<svg xmlns="http://www.w3.org/2000/svg" width="360" height="640" viewBox="0 0 360 640" font-family="Roboto, sans-serif">
+  <rect width="360" height="640" fill="#FEF7FF"/>
+
+  <!-- TopAppBar (same as study) -->
+  <g fill="#1D1B20">
+    <path d="M20 24l-8 8 8 8 1.4 1.4L26.8 36 21.4 30.6 28 24z" transform="translate(4,4)"/>
+  </g>
+  <text x="180" y="40" font-size="22" font-weight="400" fill="#1D1B20" text-anchor="middle">Studying: Japanese → English</text>
+  <g transform="translate(316,20)" fill="#49454F">
+    <path d="M4 8v6h4l5 5V3L8 8H4z"/>
+    <path d="M15.4 6.6L14 8l2 2-2 2 1.4 1.4 2-2 2 2L20.8 12l-2-2 2-2-1.4-1.4-2 2z"/>
+  </g>
+
+  <!-- Finished block (centered) -->
+  <text x="180" y="128" font-size="28" fill="#1D1B20" text-anchor="middle">🎉 Done!</text>
+  <text x="180" y="168" font-size="22" fill="#1D1B20" text-anchor="middle">Correct: 8 / 10</text>
+
+  <!-- Practice wrong words only (filled) -->
+  <rect x="16" y="196" width="328" height="40" rx="20" fill="#1565C0"/>
+  <text x="180" y="221" font-size="14" font-weight="500" fill="#FFFFFF" text-anchor="middle">Practice wrong words only</text>
+
+  <!-- Restart all (outlined) -->
+  <rect x="16" y="248" width="328" height="40" rx="20" fill="none" stroke="#79747E"/>
+  <text x="180" y="273" font-size="14" font-weight="500" fill="#1565C0" text-anchor="middle">Restart all</text>
+
+  <!-- Words to review (titleMedium, left) -->
+  <text x="16" y="324" font-size="16" font-weight="500" fill="#1D1B20">Words to review:</text>
+
+  <!-- Review list: plain text rows "display(prompt) → display(target)" (bodyLarge) -->
+  <text x="16" y="360" font-size="16" fill="#1D1B20">水（みず） → water（ˈwɑtɚ）</text>
+  <text x="16" y="398" font-size="16" fill="#1D1B20">本（ほん） → book（ˈbʊk）</text>
+
+  <text x="180" y="600" font-size="12" fill="#79747E" text-anchor="middle">答錯的單字自動收集，可「只練錯的」重複突破</text>
 </svg>
