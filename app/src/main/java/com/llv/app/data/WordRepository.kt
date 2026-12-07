@@ -24,20 +24,30 @@ class WordRepository(context: Context) {
                 phonetic = o.optString("phonetic", ""),
                 ja = o.getString("ja"),
                 jaKana = o.optString("jaKana", ""),
-                zh = o.getString("zh")
+                zh = o.getString("zh"),
+                zhHans = o.optString("zhHans", ""),
+                zhBopomofo = o.optString("zhBopomofo", ""),
+                zhPinyin = o.optString("zhPinyin", "")
             )
         }
-        // 遷移：舊資料沒有 phonetic 時，從內建單字表比對補上 KK 音標
+        // 遷移：舊資料缺欄位（phonetic/簡體/注音/拼音）時，從內建單字表比對補上
         val byId = SeedWords.list().associateBy { it.id }
         val byEn = SeedWords.list().associateBy { it.en.lowercase() }
         var migrated = false
         for (i in words.indices) {
             val w = words[i]
-            if (w.phonetic.isBlank()) {
+            val needMigration = w.phonetic.isBlank() || w.zhHans.isBlank() ||
+                w.zhBopomofo.isBlank() || w.zhPinyin.isBlank()
+            if (needMigration) {
                 val seed = byId[w.id]?.takeIf { it.en.equals(w.en, ignoreCase = true) }
                     ?: byEn[w.en.lowercase()]
                 if (seed != null) {
-                    words[i] = w.copy(phonetic = seed.phonetic)
+                    words[i] = w.copy(
+                        phonetic = w.phonetic.ifBlank { seed.phonetic },
+                        zhHans = w.zhHans.ifBlank { seed.zhHans },
+                        zhBopomofo = w.zhBopomofo.ifBlank { seed.zhBopomofo },
+                        zhPinyin = w.zhPinyin.ifBlank { seed.zhPinyin }
+                    )
                     migrated = true
                 }
             }
@@ -57,6 +67,9 @@ class WordRepository(context: Context) {
                     .put("ja", w.ja)
                     .put("jaKana", w.jaKana)
                     .put("zh", w.zh)
+                    .put("zhHans", w.zhHans)
+                    .put("zhBopomofo", w.zhBopomofo)
+                    .put("zhPinyin", w.zhPinyin)
             )
         }
         file.writeText(arr.toString())

@@ -10,11 +10,15 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Language
+import androidx.compose.material.icons.filled.Visibility
+import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material.icons.filled.VolumeOff
 import androidx.compose.material.icons.filled.VolumeUp
 import androidx.compose.material3.Button
@@ -49,7 +53,10 @@ import androidx.compose.ui.unit.dp
 import com.llv.app.data.Lang
 import com.llv.app.data.Word
 import com.llv.app.ui.AppState
+import com.llv.app.ui.SoundOnGreen
 import com.llv.app.ui.UiText
+import com.llv.app.ui.icon
+import com.llv.app.ui.iconColor
 import java.util.Locale
 
 private class SessionResult(val word: Word, val correct: Boolean)
@@ -85,6 +92,7 @@ fun StudyScreen(
                         Lang.EN -> Locale.US
                         Lang.JA -> Locale.JAPAN
                         Lang.ZH -> Locale.TRADITIONAL_CHINESE
+                        Lang.ZH_HANS -> Locale.SIMPLIFIED_CHINESE
                     }
                 )
                 tts = inst
@@ -130,15 +138,6 @@ fun StudyScreen(
                         Icon(
                             Icons.AutoMirrored.Filled.ArrowBack,
                             contentDescription = UiText.t(UiText.BACK)
-                        )
-                    }
-                },
-                // 聲音開關小圖示（與首頁開關同步）
-                actions = {
-                    IconButton(onClick = { state.soundEnabled = !state.soundEnabled }) {
-                        Icon(
-                            if (state.soundEnabled) Icons.Default.VolumeUp else Icons.Default.VolumeOff,
-                            contentDescription = UiText.t(UiText.SOUND_READ)
                         )
                     }
                 },
@@ -247,12 +246,69 @@ fun StudyScreen(
                 modifier = Modifier.fillMaxWidth()
             )
             Spacer(Modifier.height(8.dp))
-            Text(
-                "${index + 1} / ${deck.size}",
-                style = MaterialTheme.typography.labelMedium,
-                modifier = Modifier.fillMaxWidth(),
-                textAlign = TextAlign.End
-            )
+            // 用 Box 重疊佈局：圖示貼左、計數真置中、進度貼右
+            Box(modifier = Modifier.fillMaxWidth()) {
+                // 左側：顯示/隱藏發音＋聲音開關＋圖示模式切換（間距縮小）
+                Row(modifier = Modifier.align(Alignment.CenterStart)) {
+                    IconButton(
+                        onClick = { state.showReading = !state.showReading },
+                        modifier = Modifier.size(32.dp)
+                    ) {
+                        Icon(
+                            if (state.showReading) Icons.Default.Visibility else Icons.Default.VisibilityOff,
+                            contentDescription = UiText.t(UiText.SHOW_READING),
+                            tint = if (state.showReading) SoundOnGreen else MaterialTheme.colorScheme.error,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+                    IconButton(
+                        onClick = { state.soundEnabled = !state.soundEnabled },
+                        modifier = Modifier.size(32.dp)
+                    ) {
+                        Icon(
+                            if (state.soundEnabled) Icons.Default.VolumeUp else Icons.Default.VolumeOff,
+                            contentDescription = UiText.t(UiText.SOUND_READ),
+                            tint = if (state.soundEnabled) SoundOnGreen else MaterialTheme.colorScheme.error,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+                    // 🌐 圖示模式切換（與首頁同一設定：國旗綠/簡稱紅）
+                    IconButton(
+                        onClick = { state.showFlags = !state.showFlags },
+                        modifier = Modifier.size(32.dp)
+                    ) {
+                        Icon(
+                            Icons.Default.Language,
+                            contentDescription = UiText.t(UiText.TOGGLE_ICON_MODE),
+                            tint = if (state.showFlags) SoundOnGreen else MaterialTheme.colorScheme.error,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+                }
+                // 正中間：答對（綠）/答錯（紅）數量
+                Row(
+                    modifier = Modifier.align(Alignment.Center),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        "😄 ${results.count { it.correct }}",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = SoundOnGreen
+                    )
+                    Spacer(Modifier.width(16.dp))
+                    Text(
+                        "😓 ${results.count { !it.correct }}",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.error
+                    )
+                }
+                // 右側：進度
+                Text(
+                    "${index + 1} / ${deck.size}",
+                    style = MaterialTheme.typography.labelMedium,
+                    modifier = Modifier.align(Alignment.CenterEnd)
+                )
+            }
             Spacer(Modifier.height(16.dp))
 
             FlashCard(
@@ -260,7 +316,9 @@ fun StudyScreen(
                 promptLang = promptLang,
                 targetLang = targetLang,
                 revealed = revealed,
-                soundOn = state.soundEnabled
+                soundOn = state.soundEnabled,
+                showReading = state.showReading,
+                showFlags = state.showFlags
             ) {
                 // 點擊卡片：一律用題目語言發音（答案不額外發音）
                 speak(word.speechText(promptLang))
@@ -314,6 +372,8 @@ private fun FlashCard(
     targetLang: Lang,
     revealed: Boolean,
     soundOn: Boolean,
+    showReading: Boolean,
+    showFlags: Boolean,
     onClick: () -> Unit
 ) {
     val rotation by animateFloatAsState(if (revealed) 180f else 0f, label = "flip")
@@ -346,71 +406,89 @@ private fun FlashCard(
                         alpha = if (frontVisible) 1f else 0f
                     }
             ) {
-                Text(promptLang.flag(), style = MaterialTheme.typography.headlineSmall)
-                WordBlock(word, promptLang)
+                Text(
+                    promptLang.icon(showFlags),
+                    color = promptLang.iconColor(showFlags),
+                    style = MaterialTheme.typography.titleMedium
+                )
+                WordBlock(word, promptLang, showReading = showReading)
             }
-            // 背面：上面放答案語言，下面放題目語言
+            // 背面：上面放答案語言，下面放題目語言（字體適中，避免底部被裁切）
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 modifier = Modifier
-                    .padding(16.dp)
+                    .padding(12.dp)
                     .graphicsLayer {
                         rotationY = rotation - 180f
                         cameraDistance = 16f * density
                         alpha = if (frontVisible) 0f else 1f
                     }
             ) {
-                Text(targetLang.flag(), style = MaterialTheme.typography.headlineSmall)
-                WordBlock(word, targetLang)
-                Spacer(Modifier.height(16.dp))
-                Text(promptLang.flag(), style = MaterialTheme.typography.titleLarge)
-                WordBlock(word, promptLang, mainStyle = MaterialTheme.typography.headlineSmall, readingStyle = MaterialTheme.typography.bodyMedium)
+                Text(
+                    targetLang.icon(showFlags),
+                    color = targetLang.iconColor(showFlags),
+                    style = MaterialTheme.typography.titleMedium
+                )
+                WordBlock(
+                    word, targetLang, showReading,
+                    mainStyle = MaterialTheme.typography.displaySmall,
+                    readingStyle = MaterialTheme.typography.titleMedium
+                )
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    promptLang.icon(showFlags),
+                    color = promptLang.iconColor(showFlags),
+                    style = MaterialTheme.typography.titleMedium
+                )
+                WordBlock(
+                    word, promptLang, showReading,
+                    mainStyle = MaterialTheme.typography.displaySmall,
+                    readingStyle = MaterialTheme.typography.titleMedium
+                )
             }
-            // 提示文字：固定於卡片下緣（不隨翻轉旋轉）；有聲綠色/靜音紅色
-            Text(
-                if (soundOn) UiText.t(UiText.TAP_TO_SPEAK) else UiText.t(UiText.SILENT_MODE),
-                style = MaterialTheme.typography.bodyMedium,
-                color = if (soundOn) {
-                    SoundOnGreen
-                } else {
-                    MaterialTheme.colorScheme.error
-                },
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .padding(bottom = 12.dp)
-            )
+            // 提示文字：貼卡片左側；中日文直寫、英文轉90度；有聲綠/靜音紅
+            val hintText = if (soundOn) UiText.t(UiText.TAP_TO_SPEAK) else UiText.t(UiText.SILENT_MODE)
+            val hintColor = if (soundOn) SoundOnGreen else MaterialTheme.colorScheme.error
+            if (UiText.current == Lang.EN) {
+                // 英文：轉90度直放左緣（graphicsLayer 旋轉＋平移補正貼邊）
+                Text(
+                    hintText,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = hintColor,
+                    modifier = Modifier
+                        .align(Alignment.CenterStart)
+                        .graphicsLayer {
+                            rotationZ = 90f
+                            translationX = 10.dp.toPx() - size.width / 2f
+                        }
+                )
+            } else {
+                // 中日文：逐字直寫
+                Text(
+                    hintText.filter { !it.isWhitespace() }.toList().joinToString("\n"),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = hintColor,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier
+                        .align(Alignment.CenterStart)
+                        .padding(start = 8.dp)
+                )
+            }
         }
     }
 }
 
-/** 語言國旗圖示（與單字列表一致）。 */
-private fun Lang.flag() = when (this) {
-    Lang.EN -> "🇬🇧"
-    Lang.JA -> "🇯🇵"
-    Lang.ZH -> "🇹🇼"
-}
-
-/** 有聲提示的綠色（與單字的主色藍區隔）。 */
-private val SoundOnGreen = Color(0xFF43A047)
-
-/** 單字本體（顏色突出）＋發音（KK音標/假名）放下方、字體較小。 */
+/** 單字本體（顏色突出）＋發音（KK音標/假名/注音/拼音）放下方、字體較小。 */
 @Composable
 private fun WordBlock(
     word: Word,
     lang: Lang,
-    mainStyle: TextStyle = MaterialTheme.typography.headlineLarge,
-    readingStyle: TextStyle = MaterialTheme.typography.titleMedium
+    showReading: Boolean = true,
+    mainStyle: TextStyle = MaterialTheme.typography.displayMedium,
+    readingStyle: TextStyle = MaterialTheme.typography.headlineSmall
 ) {
-    val main = when (lang) {
-        Lang.EN -> word.en
-        Lang.JA -> word.ja
-        Lang.ZH -> word.zh
-    }
-    val reading = when (lang) {
-        Lang.EN -> word.phonetic
-        Lang.JA -> word.jaKana
-        Lang.ZH -> ""
-    }
+    val main = word.mainText(lang)
+    val reading = word.reading(lang)
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Text(
             main,
@@ -418,7 +496,7 @@ private fun WordBlock(
             color = MaterialTheme.colorScheme.primary,
             textAlign = TextAlign.Center
         )
-        if (reading.isNotBlank()) {
+        if (showReading && reading.isNotBlank()) {
             Text(
                 reading,
                 style = readingStyle,

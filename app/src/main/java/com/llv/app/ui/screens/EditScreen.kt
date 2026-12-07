@@ -1,6 +1,8 @@
 package com.llv.app.ui.screens
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -42,6 +44,9 @@ fun EditScreen(
     var ja by remember { mutableStateOf(existing?.ja ?: "") }
     var jaKana by remember { mutableStateOf(existing?.jaKana ?: "") }
     var zh by remember { mutableStateOf(existing?.zh ?: "") }
+    var zhHans by remember { mutableStateOf(existing?.zhHans ?: "") }
+    var zhBopomofo by remember { mutableStateOf(existing?.zhBopomofo ?: "") }
+    var zhPinyin by remember { mutableStateOf(existing?.zhPinyin ?: "") }
 
     Scaffold(
         topBar = {
@@ -64,45 +69,92 @@ fun EditScreen(
                 .padding(padding)
                 .padding(16.dp)
         ) {
-            OutlinedTextField(
-                value = en,
-                onValueChange = { en = it },
-                label = { Text(UiText.t(UiText.LABEL_EN)) },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth()
-            )
+            // 英文＋KK音標 一組
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                OutlinedTextField(
+                    value = en,
+                    onValueChange = { en = it },
+                    label = { Text(UiText.t(UiText.LABEL_EN)) },
+                    singleLine = true,
+                    modifier = Modifier.weight(1f)
+                )
+                OutlinedTextField(
+                    value = phonetic,
+                    onValueChange = { phonetic = it },
+                    label = { Text(UiText.t(UiText.LABEL_PHONETIC)) },
+                    singleLine = true,
+                    modifier = Modifier.weight(1f)
+                )
+            }
             Spacer(Modifier.height(12.dp))
-            OutlinedTextField(
-                value = phonetic,
-                onValueChange = { phonetic = it },
-                label = { Text(UiText.t(UiText.LABEL_PHONETIC)) },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth()
-            )
+
+            // 日文＋讀音（かな）一組
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                OutlinedTextField(
+                    value = ja,
+                    onValueChange = { ja = it },
+                    label = { Text(UiText.t(UiText.LABEL_JA)) },
+                    singleLine = true,
+                    modifier = Modifier.weight(1f)
+                )
+                OutlinedTextField(
+                    value = jaKana,
+                    onValueChange = { jaKana = it },
+                    label = { Text(UiText.t(UiText.LABEL_KANA)) },
+                    singleLine = true,
+                    modifier = Modifier.weight(1f)
+                )
+            }
             Spacer(Modifier.height(12.dp))
-            OutlinedTextField(
-                value = ja,
-                onValueChange = { ja = it },
-                label = { Text(UiText.t(UiText.LABEL_JA)) },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth()
-            )
+
+            // 中文（繁）＋注音 一組
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                OutlinedTextField(
+                    value = zh,
+                    onValueChange = { zh = it },
+                    label = { Text(UiText.t(UiText.LABEL_ZH)) },
+                    singleLine = true,
+                    modifier = Modifier.weight(1f)
+                )
+                OutlinedTextField(
+                    value = zhBopomofo,
+                    onValueChange = { zhBopomofo = it },
+                    label = { Text(UiText.t(UiText.LABEL_BOPOMOFO)) },
+                    singleLine = true,
+                    modifier = Modifier.weight(1f)
+                )
+            }
             Spacer(Modifier.height(12.dp))
-            OutlinedTextField(
-                value = jaKana,
-                onValueChange = { jaKana = it },
-                label = { Text(UiText.t(UiText.LABEL_KANA)) },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth()
-            )
-            Spacer(Modifier.height(12.dp))
-            OutlinedTextField(
-                value = zh,
-                onValueChange = { zh = it },
-                label = { Text(UiText.t(UiText.LABEL_ZH)) },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth()
-            )
+
+            // 中文（簡）＋拼音 一組
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                OutlinedTextField(
+                    value = zhHans,
+                    onValueChange = { zhHans = it },
+                    label = { Text(UiText.t(UiText.LABEL_ZH_HANS)) },
+                    singleLine = true,
+                    modifier = Modifier.weight(1f)
+                )
+                OutlinedTextField(
+                    value = zhPinyin,
+                    onValueChange = { zhPinyin = it },
+                    label = { Text(UiText.t(UiText.LABEL_PINYIN)) },
+                    singleLine = true,
+                    modifier = Modifier.weight(1f)
+                )
+            }
             Spacer(Modifier.height(24.dp))
             Button(
                 onClick = {
@@ -114,7 +166,10 @@ fun EditScreen(
                                 phonetic = phonetic.trim(),
                                 ja = ja.trim(),
                                 jaKana = jaKana.trim(),
-                                zh = zh.trim()
+                                zh = zh.trim(),
+                                zhHans = zhHans.trim(),
+                                zhBopomofo = zhBopomofo.trim(),
+                                zhPinyin = zhPinyin.trim()
                             )
                         )
                         onBack()

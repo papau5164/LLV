@@ -57,6 +57,24 @@ class AppState(context: Context) {
             prefs.edit().putBoolean("sound_enabled", value).apply()
         }
 
+    /** 是否顯示發音（KK音標/假名），預設顯示。 */
+    private val _showReading = mutableStateOf(prefs.getBoolean("show_reading", true))
+    var showReading: Boolean
+        get() = _showReading.value
+        set(value) {
+            _showReading.value = value
+            prefs.edit().putBoolean("show_reading", value).apply()
+        }
+
+    /** 語言圖示模式：true＝國旗圖示、false＝語系英文簡稱（避免部分地區國旗敏感問題）。 */
+    private val _showFlags = mutableStateOf(prefs.getBoolean("show_flags", true))
+    var showFlags: Boolean
+        get() = _showFlags.value
+        set(value) {
+            _showFlags.value = value
+            prefs.edit().putBoolean("show_flags", value).apply()
+        }
+
     init {
         // 啟動時讓 App 語系與已儲存的答案語言同步
         UiText.setFrom(targetLang)

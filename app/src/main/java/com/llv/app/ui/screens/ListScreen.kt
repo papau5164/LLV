@@ -33,10 +33,17 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
+import com.llv.app.data.Lang
 import com.llv.app.data.Word
 import com.llv.app.ui.AppState
 import com.llv.app.ui.UiText
+import com.llv.app.ui.icon
+import com.llv.app.ui.iconColor
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -54,7 +61,10 @@ fun ListScreen(
             it.en.contains(query, ignoreCase = true) ||
             it.ja.contains(query) ||
             it.jaKana.contains(query) ||
-            it.zh.contains(query)
+            it.zh.contains(query) ||
+            it.zhHans.contains(query) ||
+            it.zhPinyin.contains(query, ignoreCase = true) ||
+            it.zhBopomofo.contains(query)
     }
 
     Scaffold(
@@ -97,6 +107,7 @@ fun ListScreen(
                 items(filtered, key = { it.id }) { word ->
                     WordCard(
                         word = word,
+                        showFlags = state.showFlags,
                         onEdit = { onEdit(word.id) },
                         onDelete = { deleting = word }
                     )
@@ -126,6 +137,7 @@ fun ListScreen(
 @Composable
 private fun WordCard(
     word: Word,
+    showFlags: Boolean,
     onEdit: () -> Unit,
     onDelete: () -> Unit
 ) {
@@ -137,12 +149,21 @@ private fun WordCard(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Column(modifier = Modifier.weight(1f)) {
-                Text("🇬🇧 ${word.display(com.llv.app.data.Lang.EN)}", style = MaterialTheme.typography.titleMedium)
+                Text(iconLabel(Lang.EN, showFlags, word.display(Lang.EN)), style = MaterialTheme.typography.titleMedium)
                 Text(
-                    "🇯🇵 ${word.ja}" + if (word.jaKana.isNotBlank()) "（${word.jaKana}）" else "",
+                    iconLabel(Lang.JA, showFlags, word.ja + if (word.jaKana.isNotBlank()) "（${word.jaKana}）" else ""),
                     style = MaterialTheme.typography.bodyMedium
                 )
-                Text("🇹🇼 ${word.zh}", style = MaterialTheme.typography.bodyMedium)
+                Text(
+                    iconLabel(Lang.ZH, showFlags, word.zh + if (word.zhBopomofo.isNotBlank()) "（${word.zhBopomofo}）" else ""),
+                    style = MaterialTheme.typography.bodyMedium
+                )
+                if (word.zhHans.isNotBlank()) {
+                    Text(
+                        iconLabel(Lang.ZH_HANS, showFlags, word.zhHans + if (word.zhPinyin.isNotBlank()) "（${word.zhPinyin}）" else ""),
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                }
             }
             IconButton(onClick = onEdit) {
                 Icon(Icons.Default.Edit, contentDescription = UiText.t(UiText.EDIT))
@@ -151,5 +172,17 @@ private fun WordCard(
                 Icon(Icons.Default.Delete, contentDescription = UiText.t(UiText.DELETE))
             }
         }
+    }
+}
+
+/** 圖示＋文字：圖示部分依模式 coloring（簡稱模式用主題 error 紅）。 */
+@Composable
+private fun iconLabel(lang: Lang, showFlags: Boolean, rest: String): androidx.compose.ui.text.AnnotatedString {
+    val color = lang.iconColor(showFlags)
+    return androidx.compose.ui.text.buildAnnotatedString {
+        withStyle(SpanStyle(color = color)) {
+            append("${lang.icon(showFlags)} ")
+        }
+        append(rest)
     }
 }

@@ -1,8 +1,12 @@
 package com.llv.app.ui
 
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.Color
 import com.llv.app.data.Lang
 import java.util.Locale
 
@@ -12,8 +16,18 @@ data class Tri(val en: String, val ja: String, val zh: String) {
         Lang.EN -> en
         Lang.JA -> ja
         Lang.ZH -> zh
+        Lang.ZH_HANS -> zh // UI 文字暫以繁體顯示
     }
 }
+
+/** 啟用狀態的綠色（跨畫面共用）。 */
+val SoundOnGreen = Color(0xFF43A047)
+
+/** 圖示顏色：國旗模式用預設色、簡稱模式用主題 error 紅（與 🌐 狀態圖示的紅完全一致）。 */
+@Composable
+@ReadOnlyComposable
+fun Lang.iconColor(showFlags: Boolean): Color =
+    if (showFlags) Color.Unspecified else MaterialTheme.colorScheme.error
 
 /**
  * App 語系：預設跟隨系統語言，之後跟隨使用者點擊選擇的「答案語言」動態切換。
@@ -42,15 +56,18 @@ object UiText {
         Lang.EN -> t(LANG_EN)
         Lang.JA -> t(LANG_JA)
         Lang.ZH -> t(LANG_ZH)
+        Lang.ZH_HANS -> t(LANG_ZH_HANS)
     }
 
     // ---- 語言名稱 ----
     val LANG_EN = Tri("English", "英語", "英文")
     val LANG_JA = Tri("Japanese", "日本語", "日文")
-    val LANG_ZH = Tri("Chinese", "中国語", "中文")
+    val LANG_ZH = Tri("Chinese (Traditional)", "中国語（繁體）", "中文(繁)")
+    val LANG_ZH_HANS = Tri("Chinese (Simplified)", "中国語（簡体字）", "中文(簡)")
 
     // ---- Home ----
     val WORD_COUNT = Tri("%1\$d words", "%1\$d語", "目前單字數：%1\$d 個")
+    val TOGGLE_ICON_MODE = Tri("Icon style", "アイコン表示切替", "切換圖示樣式")
     val PROMPT_LABEL = Tri("Test language (language being learned)", "テストの言語（学習中の言語）", "測驗語言（學習的語言）")
     val TARGET_LABEL = Tri("Answer language (your native / system language)", "解答の言語（母語/システム言語）", "答案語言（您的母語/系統語言）")
     val START_STUDY = Tri("Start studying (%1\$s → %2\$s)", "単語を覚える（%1\$s → %2\$s）", "開始背單字（%1\$s → %2\$s）")
@@ -72,6 +89,7 @@ object UiText {
     val TAP_TO_SPEAK = Tri("Tap the card to hear pronunciation", "カードをタップして発音を聞く", "點擊卡片聽發音")
     val SILENT_MODE = Tri("Silent mode is on", "サイレントモード中です", "已開啟靜音模式")
     val SOUND_READ = Tri("Read questions aloud (sound)", "問題読み上げ（音声）", "語音朗讀題目（聲音）")
+    val SHOW_READING = Tri("Show/hide reading (phonetic / kana)", "読み表示の切り替え（発音記号/かな）", "顯示/隱藏發音（音標/假名）")
 
     // ---- List ----
     val LIST_TITLE = Tri("Words (%1\$d)", "単語一覧（%1\$d）", "單字列表（%1\$d）")
@@ -90,6 +108,28 @@ object UiText {
     val LABEL_PHONETIC = Tri("KK phonetic", "KK發音記號", "KK音標")
     val LABEL_JA = Tri("Japanese (kanji)", "日本語（漢字）", "日文（漢字）")
     val LABEL_KANA = Tri("Reading (kana)", "読み方（かな）", "讀音（かな）")
-    val LABEL_ZH = Tri("Chinese", "中国語（繁體）", "中文（繁體）")
+    val LABEL_ZH = Tri("Chinese (Traditional)", "中国語（繁體）", "中文（繁體）")
+    val LABEL_ZH_HANS = Tri("Chinese (Simplified)", "中国語（簡体字）", "中文(簡體)")
+    val LABEL_BOPOMOFO = Tri("Bopomofo (zhuyin)", "注記（ボポモフォ）", "注音")
+    val LABEL_PINYIN = Tri("Pinyin", "ピンイン", "拼音")
     val SAVE = Tri("Save", "保存", "儲存")
 }
+
+/** 語言國旗（跨畫面共用）：英/日/繁中/簡中。 */
+fun Lang.flag() = when (this) {
+    Lang.EN -> "🇬🇧"
+    Lang.JA -> "🇯🇵"
+    Lang.ZH -> "🇹🇼"
+    Lang.ZH_HANS -> "🇨🇳"
+}
+
+/** 語系英文簡稱（不使用國旗時的替代顯示，避免敏感地區問題）。 */
+fun Lang.code() = when (this) {
+    Lang.EN -> "EN"
+    Lang.JA -> "JP"
+    Lang.ZH -> "TC"
+    Lang.ZH_HANS -> "SC"
+}
+
+/** 依顯示模式回傳圖示：國旗或英文簡稱（全 App 共用）。 */
+fun Lang.icon(showFlags: Boolean) = if (showFlags) flag() else code()
