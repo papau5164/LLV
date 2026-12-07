@@ -174,6 +174,18 @@ object UiText {
         Lang.ZH to "重新篩選測驗單字",
         Lang.ZH_HANS to "重新筛选测验单词"
     )
+    val ANSWER_LANG = mapOf(
+        Lang.EN to "Answer lang:",
+        Lang.JA to "解答言語：",
+        Lang.ZH to "答案語言：",
+        Lang.ZH_HANS to "答案语言："
+    )
+    val CLEAR_WORD_RECORD = mapOf(
+        Lang.EN to "Clear this word's test record",
+        Lang.JA to "この単語のテスト記録を消去",
+        Lang.ZH to "清除此單字測驗紀錄",
+        Lang.ZH_HANS to "清除此单词测验纪录"
+    )
     val SHOW_ANSWER = mapOf(
         Lang.EN to "Show answer", Lang.JA to "解答を見る",
         Lang.ZH to "看答案", Lang.ZH_HANS to "看答案"

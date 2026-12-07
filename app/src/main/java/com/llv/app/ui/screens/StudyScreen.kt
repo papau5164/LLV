@@ -2,6 +2,8 @@ package com.llv.app.ui.screens
 
 import android.speech.tts.TextToSpeech
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -14,9 +16,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.DeleteSweep
 import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
@@ -35,7 +39,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -91,10 +94,14 @@ fun StudyScreen(
     var results by remember { mutableStateOf(listOf<SessionResult>()) }
     val finished = index >= deck.size
 
-    // 語音合成（TTS）：語言跟隨題目語言
+    // 答案面語言切換：僅當下單字有效（換下一字即重設），不影響 App 語系
+    var answerLangOverride by remember { mutableStateOf<Lang?>(null) }
+    val answerLang = answerLangOverride ?: targetLang
+
+    // 語音合成（TTS）：每次發音前先切換該語言的 locale
     val context = LocalContext.current
     var tts by remember { mutableStateOf<TextToSpeech?>(null) }
-    var pendingSpeak by remember { mutableStateOf<String?>(null) }
+    var pendingSpeak by remember { mutableStateOf<Pair<Lang, String>?>(null) }
     DisposableEffect(promptLang) {
         var t: TextToSpeech? = null
         t = TextToSpeech(context) { status ->
@@ -111,14 +118,15 @@ fun StudyScreen(
         onDispose { t.shutdown() }
     }
 
-    fun speak(text: String) {
+    fun speak(lang: Lang, text: String, queueMode: Int = TextToSpeech.QUEUE_FLUSH) {
         if (!state.soundEnabled) return
         val t = tts
         if (t != null) {
-            t.speak(text, TextToSpeech.QUEUE_FLUSH, null, "llv")
+            t.setLanguage(lang.ttsLocale)
+            t.speak(text, queueMode, null, "llv")
         } else {
             // TTS 還在初始化，先記下來，初始化完成后再讀
-            pendingSpeak = text
+            pendingSpeak = lang to text
         }
     }
 
@@ -126,7 +134,8 @@ fun StudyScreen(
         val t = tts
         val p = pendingSpeak
         if (t != null && p != null) {
-            t.speak(p, TextToSpeech.QUEUE_FLUSH, null, "llv")
+            t.setLanguage(p.first.ttsLocale)
+            t.speak(p.second, TextToSpeech.QUEUE_FLUSH, null, "llv")
             pendingSpeak = null
         }
     }
@@ -215,8 +224,8 @@ fun StudyScreen(
                         Text(UiText.t(UiText.RESTART_ALL))
                     }
                     Spacer(Modifier.height(4.dp))
-                    // 重新篩選測驗單字：跳回「背單字」設定頁
-                    TextButton(
+                    // 重新篩選測驗單字：跳回「背單字」設定頁（與全部再次測驗同樣式）
+                    OutlinedButton(
                         onClick = onReselect,
                         modifier = Modifier.fillMaxWidth()
                     ) {
@@ -268,14 +277,18 @@ fun StudyScreen(
                 )
             }
 
-            // 新題目出現時自動讀一次題目（答案不另外發音：使用者本來就會母語）
+            // 新題目出現：重設答案語言切換＋自動讀一次題目
             LaunchedEffect(index, deck) {
-                if (state.soundEnabled) speak(word.speechText(promptLang))
+                answerLangOverride = null
+                if (state.soundEnabled) speak(promptLang, word.speechText(promptLang))
             }
 
-            // 點「看答案」顯示答案時，再朗讀一次題目（靜音模式除外）
+            // 點「看答案」顯示答案時：答案先讀（答案語言）、題目後讀（題目語言）
             LaunchedEffect(revealed) {
-                if (revealed && state.soundEnabled) speak(word.speechText(promptLang))
+                if (revealed && state.soundEnabled) {
+                    speak(answerLang, word.speechText(answerLang))
+                    speak(promptLang, word.speechText(promptLang), TextToSpeech.QUEUE_ADD)
+                }
             }
 
             LinearProgressIndicator(
@@ -353,7 +366,7 @@ fun StudyScreen(
             FlashCard(
                 word = word,
                 promptLang = promptLang,
-                targetLang = targetLang,
+                answerLang = answerLang,
                 revealed = revealed,
                 soundOn = state.soundEnabled,
                 showReading = state.showReading,
@@ -361,11 +374,60 @@ fun StudyScreen(
                 tagNames = state.tagNamesOf(word),
                 stats = state.statsOf(word.id)
             ) {
-                // 點擊卡片：一律用題目語言發音（答案不額外發音）
-                speak(word.speechText(promptLang))
+                // 點擊卡片：用題目語言發音
+                speak(promptLang, word.speechText(promptLang))
             }
 
-            Spacer(Modifier.height(24.dp))
+            // 答案面工具列：答案語言切換（僅當下單字）＋清除此單字測驗紀錄
+            if (revealed) {
+                Spacer(Modifier.height(8.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        UiText.t(UiText.ANSWER_LANG),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Spacer(Modifier.width(6.dp))
+                    Lang.entries.filter { word.hasText(it) }.forEach { lang ->
+                        val active = lang == answerLang
+                        Box(
+                            modifier = Modifier
+                                .padding(horizontal = 3.dp)
+                                .border(
+                                    width = if (active) 2.dp else 1.dp,
+                                    color = if (active) MaterialTheme.colorScheme.primary
+                                    else MaterialTheme.colorScheme.outlineVariant,
+                                    shape = RoundedCornerShape(6.dp)
+                                )
+                                .clickable { answerLangOverride = lang }
+                                .padding(horizontal = 8.dp, vertical = 4.dp)
+                        ) {
+                            Text(
+                                lang.icon(state.effectiveShowFlags),
+                                style = MaterialTheme.typography.titleSmall,
+                                color = lang.iconColor(state.effectiveShowFlags)
+                            )
+                        }
+                    }
+                    Spacer(Modifier.weight(1f))
+                    IconButton(
+                        onClick = { state.clearStats(word.id) },
+                        modifier = Modifier.size(36.dp)
+                    ) {
+                        Icon(
+                            Icons.Filled.DeleteSweep,
+                            contentDescription = UiText.t(UiText.CLEAR_WORD_RECORD),
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+                }
+            }
+
+            Spacer(Modifier.height(if (revealed) 12.dp else 24.dp))
             if (!revealed) {
                 Button(
                     onClick = { revealed = true },
@@ -426,7 +488,7 @@ private fun deckTitle(state: AppState): String = when {
 private fun FlashCard(
     word: Word,
     promptLang: Lang,
-    targetLang: Lang,
+    answerLang: Lang,
     revealed: Boolean,
     soundOn: Boolean,
     showReading: Boolean,
@@ -472,7 +534,7 @@ private fun FlashCard(
                 )
                 WordBlock(word, promptLang, showReading = showReading)
             }
-            // 背面：上面放答案語言，下面放題目語言（字體適中，避免底部被裁切）
+            // 背面：上面放答案語言（可切換），下面放題目語言（字體適中，避免底部被裁切）
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 modifier = Modifier
@@ -484,12 +546,12 @@ private fun FlashCard(
                     }
             ) {
                 Text(
-                    targetLang.icon(showFlags),
-                    color = targetLang.iconColor(showFlags),
+                    answerLang.icon(showFlags),
+                    color = answerLang.iconColor(showFlags),
                     style = MaterialTheme.typography.titleMedium
                 )
                 WordBlock(
-                    word, targetLang, showReading,
+                    word, answerLang, showReading,
                     mainStyle = MaterialTheme.typography.displaySmall,
                     readingStyle = MaterialTheme.typography.titleMedium
                 )

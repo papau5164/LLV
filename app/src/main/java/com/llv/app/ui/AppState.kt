@@ -51,6 +51,14 @@ class AppState(context: Context) {
         statsRepo.save(_stats.value)
     }
 
+    /** 清除單一單字的答題統計（測驗紀錄歸零）。 */
+    fun clearStats(wordId: Long) {
+        if (_stats.value.containsKey(wordId)) {
+            _stats.value = _stats.value - wordId
+            statsRepo.save(_stats.value)
+        }
+    }
+
     /** 題組選擇（多選；空集合＝全部單字）。僅記憶體狀態，不持久化。 */
     var studyTags: Set<Long> by mutableStateOf(emptySet())
 
