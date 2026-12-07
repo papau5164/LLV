@@ -48,10 +48,12 @@ data class Tag(
 /** 內建標籤 id（SeedTags 與種子單字共用）。 */
 const val TRAVEL_TAG_ID = 1L
 
-/** 單一單字的答題統計（正確/錯誤次數＋最後學習時間，留間隔重複伏筆）。 */
+/** 單一單字的答題統計（正確/錯誤/錯後又對次數＋最後學習時間）。 */
 data class WordStats(
     val correct: Int = 0,
     val wrong: Int = 0,
+    /** 曾答錯後、又答對的次數（用於計算「更正次數」＝lateCorrect − wrong）。 */
+    val lateCorrect: Int = 0,
     val lastStudied: Long = 0L
 ) {
     val total: Int get() = correct + wrong

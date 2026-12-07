@@ -9,15 +9,18 @@ import com.llv.app.ui.screens.EditScreen
 import com.llv.app.ui.screens.HomeScreen
 import com.llv.app.ui.screens.ListScreen
 import com.llv.app.ui.screens.StudyScreen
+import com.llv.app.ui.screens.StudySetupScreen
 import com.llv.app.ui.screens.TagManageScreen
 
 object Routes {
     const val HOME = "home"
+    const val SETUP = "setup/{prompt}/{target}"
     const val STUDY = "study/{prompt}/{target}"
     const val LIST = "list"
     const val EDIT = "edit/{id}"
     const val TAGS = "tags"
 
+    fun setup(prompt: Lang, target: Lang) = "setup/${prompt.name}/${target.name}"
     fun study(prompt: Lang, target: Lang) = "study/${prompt.name}/${target.name}"
     fun edit(id: Long) = "edit/$id"
 }
@@ -32,10 +35,20 @@ fun LLVApp() {
             HomeScreen(
                 state = appState,
                 onStudy = { prompt, target ->
-                    navController.navigate(Routes.study(prompt, target))
+                    navController.navigate(Routes.setup(prompt, target))
                 },
-                onList = { navController.navigate(Routes.LIST) },
-                onManageTags = { navController.navigate(Routes.TAGS) }
+                onList = { navController.navigate(Routes.LIST) }
+            )
+        }
+        composable(Routes.SETUP) { backStack ->
+            val prompt = Lang.valueOf(backStack.arguments?.getString("prompt") ?: Lang.EN.name)
+            val target = Lang.valueOf(backStack.arguments?.getString("target") ?: Lang.JA.name)
+            StudySetupScreen(
+                state = appState,
+                promptLang = prompt,
+                targetLang = target,
+                onBack = { navController.popBackStack() },
+                onStudy = { navController.navigate(Routes.study(prompt, target)) }
             )
         }
         composable(Routes.STUDY) { backStack ->

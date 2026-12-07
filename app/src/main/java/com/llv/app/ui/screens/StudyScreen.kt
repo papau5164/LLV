@@ -80,9 +80,9 @@ fun StudyScreen(
     targetLang: Lang,
     onBack: () -> Unit
 ) {
-    // 牌堆：所選題組（多選；空＝全部）∩「題目語言＋答案語言都有資料」，洗牌一次
+    // 牌堆：設定頁篩選後的題庫隨機取 N 個（含題組∩語言完整∩常錯字）
     var deck by remember(promptLang, targetLang, state.studyTags) {
-        mutableStateOf(filteredDeck(state, promptLang, targetLang).shuffled())
+        mutableStateOf(state.pickDeck(promptLang, targetLang))
     }
     var index by remember { mutableIntStateOf(0) }
     var revealed by remember { mutableStateOf(false) }
@@ -203,7 +203,7 @@ fun StudyScreen(
                     }
                     OutlinedButton(
                         onClick = {
-                            deck = filteredDeck(state, promptLang, targetLang).shuffled()
+                            deck = state.pickDeck(promptLang, targetLang)
                             index = 0
                             revealed = false
                             results = emptyList()
@@ -404,16 +404,6 @@ fun StudyScreen(
             }
         }
     }
-}
-
-/** 牌堆篩選：所選題組（多選聯集；空集合＝全部單字）∩ 題目/答案語言都完整。 */
-private fun filteredDeck(state: AppState, prompt: Lang, target: Lang): List<Word> {
-    val base = if (state.studyTags.isEmpty()) {
-        state.words
-    } else {
-        state.words.filter { w -> w.tags.any { it in state.studyTags } }
-    }
-    return base.filter { it.isCompleteFor(prompt, target) }
 }
 
 /** 題組標題：單選＝標籤名、多選＝N個標籤。 */

@@ -6,10 +6,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -50,6 +48,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -63,13 +62,11 @@ import com.llv.app.ui.icon
 import com.llv.app.ui.iconColor
 import java.util.Locale
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun HomeScreen(
     state: AppState,
     onStudy: (Lang, Lang) -> Unit,
-    onList: () -> Unit,
-    onManageTags: () -> Unit
+    onList: () -> Unit
 ) {
     // 語言設定存在 AppState（含持久化），不再用畫面在地狀態
     val prompt = state.promptLang
@@ -117,42 +114,36 @@ fun HomeScreen(
                     )
                 )
             )
-            // 品牌副標：永遠顯示英文，等寬字體 + 不同顏色
-            Text(
-                "Learning Language Vocabulary",
-                style = MaterialTheme.typography.titleMedium.copy(
-                    fontFamily = FontFamily.Monospace,
-                    letterSpacing = 0.08.em,
-                    color = MaterialTheme.colorScheme.secondary
+            // 品牌副標：永遠顯示英文，等寬字體 + 不同顏色；右側放圖示模式切換（只有 Icon）
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    "Learning Language Vocabulary",
+                    style = MaterialTheme.typography.titleMedium.copy(
+                        fontFamily = FontFamily.Monospace,
+                        letterSpacing = 0.08.em,
+                        color = MaterialTheme.colorScheme.secondary
+                    )
                 )
-            )
+                // 🌐 圖示模式切換：國旗 ↔ 語系英文簡稱（系統為簡中時強制簡稱、隱藏按鈕）
+                if (!state.forceCodeMode) {
+                    Spacer(Modifier.width(8.dp))
+                    IconButton(
+                        onClick = { state.showFlags = !state.showFlags },
+                        modifier = Modifier.size(32.dp)
+                    ) {
+                        Icon(
+                            Icons.Default.Language,
+                            contentDescription = UiText.t(UiText.TOGGLE_ICON_MODE),
+                            tint = if (state.showFlags) SoundOnGreen else MaterialTheme.colorScheme.error,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+                }
+            }
             Spacer(Modifier.height(24.dp))
 
             Card(modifier = Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(16.dp)) {
-                    // 圖示模式切換：國旗 ↔ 語系英文簡稱（系統為簡中時強制簡稱、隱藏按鈕）
-                    if (!state.forceCodeMode) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.End
-                        ) {
-                            OutlinedButton(onClick = { state.showFlags = !state.showFlags }) {
-                                Icon(
-                                    Icons.Default.Language,
-                                    contentDescription = null,
-                                    tint = if (state.showFlags) SoundOnGreen else MaterialTheme.colorScheme.error,
-                                    modifier = Modifier.size(18.dp)
-                                )
-                                Spacer(Modifier.width(6.dp))
-                                Text(
-                                    UiText.t(UiText.TOGGLE_ICON_MODE),
-                                    color = if (state.showFlags) SoundOnGreen else MaterialTheme.colorScheme.error
-                                )
-                            }
-                        }
-                        Spacer(Modifier.height(12.dp))
-                    }
-
                     // 答案語言先選（下拉選單，四種語言都可選）
                     LangDropdown(
                         label = UiText.t(UiText.TARGET_LABEL),
@@ -182,38 +173,36 @@ fun HomeScreen(
 
                     Spacer(Modifier.height(16.dp))
 
-                    // 題組選擇（多選 chips；空選＝全部單字）
-                    if (state.tags.isNotEmpty()) {
-                        TagSelectRow(state)
-                        Spacer(Modifier.height(16.dp))
+                    // 語音朗讀開關（預設關閉）：整列可點擊切換；開啟時讀問候語回饋
+                    fun toggleSound() {
+                        val enabled = !state.soundEnabled
+                        state.soundEnabled = enabled
+                        if (enabled) {
+                            // 反饋：用當下測驗語言讀問候語（取自 Lang 中繼資料），提醒已開啟並確認音量
+                            tts?.speak(
+                                prompt.hello,
+                                TextToSpeech.QUEUE_FLUSH,
+                                null,
+                                "llv_hello"
+                            )
+                        }
                     }
-
-                    // 語音朗讀開關（預設關閉）
                     Row(
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { toggleSound() },
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            UiText.t(UiText.SOUND_READ),
+                            // 開啟＝語音朗讀題目；關閉＝靜音模式
+                            UiText.t(
+                                if (state.soundEnabled) UiText.SOUND_READ else UiText.MUTE_LABEL
+                            ),
                             style = MaterialTheme.typography.bodyMedium,
                             modifier = Modifier.weight(1f)
                         )
                         // 與作答頁一致的喇叭 Icon 按鈕
-                        IconButton(
-                            onClick = {
-                                val enabled = !state.soundEnabled
-                                state.soundEnabled = enabled
-                                if (enabled) {
-                                    // 反饋：用當下測驗語言讀問候語（取自 Lang 中繼資料），提醒已開啟並確認音量
-                                    tts?.speak(
-                                        prompt.hello,
-                                        TextToSpeech.QUEUE_FLUSH,
-                                        null,
-                                        "llv_hello"
-                                    )
-                                }
-                            }
-                        ) {
+                        IconButton(onClick = { toggleSound() }) {
                             Icon(
                                 if (state.soundEnabled) Icons.Default.VolumeUp else Icons.Default.VolumeOff,
                                 contentDescription = UiText.t(UiText.SOUND_READ),
@@ -234,62 +223,25 @@ fun HomeScreen(
                     ) {
                         Text(
                             UiText.t(
-                                UiText.START_STUDY,
+                                UiText.STUDY_BTN,
                                 UiText.langLabel(prompt),
                                 UiText.langLabel(target)
-                            )
+                            ),
+                            textAlign = TextAlign.Center
                         )
                     }
                     Spacer(Modifier.height(12.dp))
+                    // 單字＋標籤管理合併按鈕（進入單字列表頁，頁內有標籤管理入口）
                     OutlinedButton(onClick = onList, modifier = Modifier.fillMaxWidth()) {
-                        Text(UiText.t(UiText.WORD_LIST))
-                    }
-                    Spacer(Modifier.height(12.dp))
-                    OutlinedButton(onClick = onManageTags, modifier = Modifier.fillMaxWidth()) {
                         Icon(
                             Icons.Default.Label,
                             contentDescription = null,
                             modifier = Modifier.size(18.dp)
                         )
                         Spacer(Modifier.width(6.dp))
-                        Text(UiText.t(UiText.TAG_MANAGE))
+                        Text(UiText.t(UiText.WORD_TAG_MANAGE))
                     }
                 }
-            }
-        }
-    }
-}
-
-/** 題組多選：全部單字 ＋ 各標籤 chips（可復選；選「全部」＝清空選擇）。 */
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun TagSelectRow(state: AppState) {
-    Column(Modifier.fillMaxWidth()) {
-        Text(
-            UiText.t(UiText.SELECT_TAGS),
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(start = 4.dp, bottom = 6.dp)
-        )
-        FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            TagChip(
-                label = UiText.t(UiText.ALL_WORDS),
-                selected = state.studyTags.isEmpty(),
-                onClick = { state.studyTags = emptySet() }
-            )
-            state.tags.forEach { tag ->
-                TagChip(
-                    label = tag.name(UiText.current),
-                    selected = tag.id in state.studyTags,
-                    onClick = {
-                        state.studyTags =
-                            if (tag.id in state.studyTags) state.studyTags - tag.id
-                            else state.studyTags + tag.id
-                    }
-                )
             }
         }
     }

@@ -21,6 +21,7 @@ class StatsRepository(context: Context) {
             map[id] = WordStats(
                 correct = o.optInt("correct", 0),
                 wrong = o.optInt("wrong", 0),
+                lateCorrect = o.optInt("late", 0),
                 lastStudied = o.optLong("last", 0L)
             )
         }
@@ -35,6 +36,7 @@ class StatsRepository(context: Context) {
                 JSONObject()
                     .put("correct", s.correct)
                     .put("wrong", s.wrong)
+                    .put("late", s.lateCorrect)
                     .put("last", s.lastStudied)
             )
         }

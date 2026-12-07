@@ -34,13 +34,18 @@ class AppState(context: Context) {
     /** 某單字的統計（沒讀過回傳全 0）。 */
     fun statsOf(wordId: Long): WordStats = _stats.value[wordId] ?: WordStats()
 
-    /** 作答紀錄：立即累計並存檔。 */
+    /** 作答紀錄：立即累計並存檔。曾答錯後又答對→lateCorrect+1。 */
     fun recordAnswer(wordId: Long, correct: Boolean) {
         val cur = statsOf(wordId)
+        val now = System.currentTimeMillis()
         val updated = if (correct) {
-            cur.copy(correct = cur.correct + 1, lastStudied = System.currentTimeMillis())
+            cur.copy(
+                correct = cur.correct + 1,
+                lateCorrect = if (cur.wrong > 0) cur.lateCorrect + 1 else cur.lateCorrect,
+                lastStudied = now
+            )
         } else {
-            cur.copy(wrong = cur.wrong + 1, lastStudied = System.currentTimeMillis())
+            cur.copy(wrong = cur.wrong + 1, lastStudied = now)
         }
         _stats.value = _stats.value + (wordId to updated)
         statsRepo.save(_stats.value)
@@ -48,6 +53,41 @@ class AppState(context: Context) {
 
     /** 題組選擇（多選；空集合＝全部單字）。僅記憶體狀態，不持久化。 */
     var studyTags: Set<Long> by mutableStateOf(emptySet())
+
+    // ---- 背單字設定（「背單字」設定頁使用）----
+    /** 常錯字篩選開關。 */
+    var frequentWrongOnly by mutableStateOf(false)
+
+    /** 錯 ○ 次以上。 */
+    var wrongMin by mutableStateOf(2)
+
+    /** 更正 ○ 次（0＝不套用此條件）；更正次數＝lateCorrect − wrong。 */
+    var correctedMin by mutableStateOf(0)
+
+    /** 隨機測驗數量（-1＝全部）。 */
+    var quizCount by mutableStateOf(-1)
+
+    /** 目前題庫：題組（多選聯集；空＝全部）∩ 題目/答案語言完整 ∩ 常錯字篩選。 */
+    fun studyPool(prompt: Lang, target: Lang): List<Word> {
+        val base = if (studyTags.isEmpty()) {
+            words
+        } else {
+            words.filter { w -> w.tags.any { it in studyTags } }
+        }
+        val complete = base.filter { it.isCompleteFor(prompt, target) }
+        if (!frequentWrongOnly) return complete
+        return complete.filter { w ->
+            val s = statsOf(w.id)
+            s.wrong >= wrongMin &&
+                (correctedMin <= 0 || s.lateCorrect - s.wrong >= correctedMin)
+        }
+    }
+
+    /** 最終牌堆：題庫洗牌後隨機取 quizCount 個（-1 或超過數量＝全部）。 */
+    fun pickDeck(prompt: Lang, target: Lang): List<Word> {
+        val shuffled = studyPool(prompt, target).shuffled()
+        return if (quizCount in 1 until shuffled.size) shuffled.take(quizCount) else shuffled
+    }
 
     /** 標籤顯示名（隨 App 語系）。 */
     fun tagName(tagId: Long): String =

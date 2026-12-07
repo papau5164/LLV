@@ -308,4 +308,64 @@ object UiText {
         Lang.ZH to "此題組沒有完整的單字。",
         Lang.ZH_HANS to "此题组没有完整的单词。"
     )
+
+    // ---- 首頁／背單字設定頁 ----
+    val WORD_TAG_MANAGE = mapOf(
+        Lang.EN to "Words & tags", Lang.JA to "単語・タグ管理",
+        Lang.ZH to "單字標籤管理", Lang.ZH_HANS to "单词标签管理"
+    )
+    val STUDY_BTN = mapOf(
+        Lang.EN to "Study words\n%1\$s -> %2\$s",
+        Lang.JA to "単語を覚える\n%1\$s → %2\$s",
+        Lang.ZH to "背單字\n%1\$s -> %2\$s",
+        Lang.ZH_HANS to "背单词\n%1\$s -> %2\$s"
+    )
+    val MUTE_LABEL = mapOf(
+        Lang.EN to "Muted", Lang.JA to "サイレントモード",
+        Lang.ZH to "靜音模式", Lang.ZH_HANS to "静音模式"
+    )
+    val SETUP_TITLE = mapOf(
+        Lang.EN to "Study setup", Lang.JA to "学習設定",
+        Lang.ZH to "背單字", Lang.ZH_HANS to "背单词"
+    )
+    val POOL_COUNT = mapOf(
+        Lang.EN to "Selected words: %1\$d",
+        Lang.JA to "選択中の単語：%1\$d 語",
+        Lang.ZH to "目前選擇：%1\$d 個單字",
+        Lang.ZH_HANS to "目前选择：%1\$d 个单词"
+    )
+    val WRONG_FILTER = mapOf(
+        Lang.EN to "Frequently-wrong filter",
+        Lang.JA to "頻出ミスイタンゴ ロジック",
+        Lang.ZH to "常錯字",
+        Lang.ZH_HANS to "常错字"
+    )
+    val WRONG_MIN = mapOf(
+        Lang.EN to "Wrong %1\$d+ times",
+        Lang.JA to "%1\$d 回以上誤った",
+        Lang.ZH to "錯 %1\$d 次以上",
+        Lang.ZH_HANS to "错 %1\$d 次以上"
+    )
+    val CORRECTED_MIN = mapOf(
+        Lang.EN to "Corrected %1\$d+ times",
+        Lang.JA to "%1\$d 回以上修正済み",
+        Lang.ZH to "更正 %1\$d 次",
+        Lang.ZH_HANS to "更正 %1\$d 次"
+    )
+    val QUIZ_ALL = mapOf(
+        Lang.EN to "Quiz: all words",
+        Lang.JA to "テスト：全単語",
+        Lang.ZH to "隨機測驗：全部",
+        Lang.ZH_HANS to "随机测验：全部"
+    )
+    val QUIZ_COUNT = mapOf(
+        Lang.EN to "Quiz %1\$d random",
+        Lang.JA to "ランダム %1\$d 語テスト",
+        Lang.ZH to "隨機測驗 %1\$d 個",
+        Lang.ZH_HANS to "随机测验 %1\$d 个"
+    )
+    val START_QUIZ = mapOf(
+        Lang.EN to "Start quiz", Lang.JA to "テスト開始",
+        Lang.ZH to "開始測驗", Lang.ZH_HANS to "开始测验"
+    )
 }
