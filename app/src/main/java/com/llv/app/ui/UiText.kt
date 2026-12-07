@@ -345,10 +345,10 @@ object UiText {
         Lang.ZH to "背單字", Lang.ZH_HANS to "背单词"
     )
     val POOL_COUNT = mapOf(
-        Lang.EN to "Selected words: %1\$d",
-        Lang.JA to "選択中の単語：%1\$d 語",
-        Lang.ZH to "目前選擇：%1\$d 個單字",
-        Lang.ZH_HANS to "目前选择：%1\$d 个单词"
+        Lang.EN to "Total: %1\$d words",
+        Lang.JA to "合計 %1\$d 語",
+        Lang.ZH to "總篩選 %1\$d 個單字",
+        Lang.ZH_HANS to "总筛选 %1\$d 个单词"
     )
     val WRONG_FILTER = mapOf(
         Lang.EN to "Pick frequently-wrong words",
@@ -375,8 +375,8 @@ object UiText {
     val INCLUDE_UNTESTED = mapOf(
         Lang.EN to "Always include never-tested words",
         Lang.JA to "未テストの単語を必ず含める",
-        Lang.ZH to "必定加入從未測驗過的單字",
-        Lang.ZH_HANS to "必定加入从未测验过的单词"
+        Lang.ZH to "未測驗過單字必定加入",
+        Lang.ZH_HANS to "未测验过单词必定加入"
     )
     val UNTESTED_HINT = mapOf(
         Lang.EN to "(unaffected by the wrong-count filter)",
@@ -404,13 +404,33 @@ object UiText {
     )
     val QUIZ_PREFIX = mapOf(
         Lang.EN to "Pick",
-        Lang.JA to "今回テストで",
-        Lang.ZH to "此次測驗選出",
-        Lang.ZH_HANS to "此次测验选出"
+        Lang.JA to "今回",
+        Lang.ZH to "選出",
+        Lang.ZH_HANS to "选出"
     )
     val QUIZ_UNIT = mapOf(
-        Lang.EN to "words", Lang.JA to "語",
-        Lang.ZH to "個", Lang.ZH_HANS to "个"
+        Lang.EN to "words for the quiz",
+        Lang.JA to "語をテスト",
+        Lang.ZH to "個單字測驗",
+        Lang.ZH_HANS to "个单词测验"
+    )
+    val FILTER_CONDITIONS = mapOf(
+        Lang.EN to "Filter conditions",
+        Lang.JA to "フィルター条件",
+        Lang.ZH to "篩選條件",
+        Lang.ZH_HANS to "筛选条件"
+    )
+    val SEARCH_TAG = mapOf(
+        Lang.EN to "Search tags…",
+        Lang.JA to "タグを検索…",
+        Lang.ZH to "搜尋標籤…",
+        Lang.ZH_HANS to "搜索标签…"
+    )
+    val NO_TAG_MATCH = mapOf(
+        Lang.EN to "No matching tags",
+        Lang.JA to "一致するタグがありません",
+        Lang.ZH to "無相符的標籤",
+        Lang.ZH_HANS to "无匹配的标签"
     )
     val START_QUIZ = mapOf(
         Lang.EN to "Start quiz", Lang.JA to "テスト開始",

@@ -20,6 +20,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.ArrowDropUp
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Button
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.Checkbox
@@ -83,6 +84,9 @@ fun StudySetupScreen(
     val correctRange =
         1..maxOf(1, baseWords.maxOfOrNull { state.statsOf(it.id).correct } ?: 1)
 
+    // 每次開啟頁面重設「未測驗過單字必定加入」為勾選
+    LaunchedEffect(Unit) { state.includeNeverTested = true }
+
     // 上限縮小時自動收斂已設值
     LaunchedEffect(wrongRange) { state.wrongMin = state.wrongMin.coerceIn(wrongRange) }
     LaunchedEffect(correctRange) {
@@ -123,9 +127,14 @@ fun StudySetupScreen(
             )
             Spacer(Modifier.height(12.dp))
 
-            // ---- 卡片2：出題條件 ----
+            // ---- 卡片2：篩選條件 ----
             SectionCard {
-                // 必定加入從未測驗過的單字（預設勾選）
+                Text(
+                    UiText.t(UiText.FILTER_CONDITIONS),
+                    style = MaterialTheme.typography.titleMedium
+                )
+                Spacer(Modifier.height(8.dp))
+                // 未測驗過單字必定加入（每次開啟預設勾選）
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -183,8 +192,29 @@ fun StudySetupScreen(
             }
             Spacer(Modifier.height(12.dp))
 
-            // ---- 卡片3：此次測驗選出 ----
+            // ---- 卡片3：總篩選量＋此次選出量 ----
             SectionCard {
+                Text(
+                    UiText.t(UiText.POOL_COUNT, pool.size),
+                    style = MaterialTheme.typography.titleLarge,
+                    color = MaterialTheme.colorScheme.primary
+                )
+                if (pool.isEmpty()) {
+                    Spacer(Modifier.height(6.dp))
+                    Text(
+                        UiText.t(
+                            when {
+                                state.studyTags.isEmpty() -> UiText.SELECT_TAGS_FIRST
+                                state.words.none { w -> w.tags.any { it in state.studyTags } } ->
+                                    UiText.NO_TAG_WORDS
+                                else -> UiText.NO_COMPLETE_WORDS
+                            }
+                        ),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error
+                    )
+                }
+                Spacer(Modifier.height(10.dp))
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically
@@ -208,29 +238,6 @@ fun StudySetupScreen(
                 }
             }
             Spacer(Modifier.height(20.dp))
-
-            // ---- 目前選擇的總單字量（字體放大）----
-            Text(
-                UiText.t(UiText.POOL_COUNT, pool.size),
-                style = MaterialTheme.typography.headlineSmall,
-                color = MaterialTheme.colorScheme.primary
-            )
-            if (pool.isEmpty()) {
-                Spacer(Modifier.height(8.dp))
-                Text(
-                    UiText.t(
-                        when {
-                            state.studyTags.isEmpty() -> UiText.SELECT_TAGS_FIRST
-                            state.words.none { w -> w.tags.any { it in state.studyTags } } ->
-                                UiText.NO_TAG_WORDS
-                            else -> UiText.NO_COMPLETE_WORDS
-                        }
-                    ),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.error
-                )
-            }
-            Spacer(Modifier.height(16.dp))
 
             // ---- 開始測驗（無單字時反灰）----
             Button(
@@ -267,6 +274,7 @@ private fun TagDropdownCard(
     onToggleAll: () -> Unit
 ) {
     var expanded by remember { mutableStateOf(false) }
+    var tagQuery by remember { mutableStateOf("") }
     Surface(
         tonalElevation = 2.dp,
         shape = MaterialTheme.shapes.medium,
@@ -277,7 +285,11 @@ private fun TagDropdownCard(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clickable { expanded = !expanded },
+                    .clickable {
+                        expanded = !expanded
+                        // 展開時清除上次搜尋
+                        if (expanded) tagQuery = ""
+                    },
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Column(modifier = Modifier.weight(1f)) {
@@ -300,12 +312,35 @@ private fun TagDropdownCard(
             }
             if (expanded) {
                 Spacer(Modifier.height(8.dp))
+                // 搜尋框（比對所有語言的標籤名）
+                OutlinedTextField(
+                    value = tagQuery,
+                    onValueChange = { tagQuery = it },
+                    singleLine = true,
+                    placeholder = {
+                        Text(
+                            UiText.t(UiText.SEARCH_TAG),
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                    },
+                    leadingIcon = {
+                        Icon(Icons.Filled.Search, contentDescription = null)
+                    },
+                    textStyle = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Spacer(Modifier.height(8.dp))
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
                         .heightIn(max = 220.dp)
                         .verticalScroll(rememberScrollState())
                 ) {
+                    val filtered = state.tags.filter { tag ->
+                        tagQuery.isBlank() || tag.names.values.any {
+                            it.contains(tagQuery.trim(), ignoreCase = true)
+                        }
+                    }
                     // 全選：點擊全選、再點全部清除
                     Row(
                         modifier = Modifier
@@ -327,7 +362,15 @@ private fun TagDropdownCard(
                         thickness = 1.dp,
                         color = MaterialTheme.colorScheme.outlineVariant
                     )
-                    state.tags.forEach { tag ->
+                    if (filtered.isEmpty()) {
+                        Text(
+                            UiText.t(UiText.NO_TAG_MATCH),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(vertical = 8.dp)
+                        )
+                    }
+                    filtered.forEach { tag ->
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -361,7 +404,7 @@ private fun TagDropdownCard(
 
 /**
  * 過濾項區塊（3列）：
- * 第1列＝勾選＋名稱；第2列＝前綴＋滑動數字＋輸入框＋「次以上」；第3列＝修正勾選。
+ * 第1列＝勾選＋名稱；第2列＝修正勾選；第3列＝前綴＋滑動數字＋輸入框＋「次以上」。
  */
 @Composable
 private fun FilterBlock(
@@ -387,7 +430,24 @@ private fun FilterBlock(
         Text(name, style = MaterialTheme.typography.titleSmall)
     }
     if (checked) {
-        // 第2列：門檻（滑動數字＋打字輸入）
+        // 第2列：修正勾選（放在門檻填入物件上面）
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable { onCorrectionChange(!correctionChecked) }
+                .padding(start = 16.dp, top = 4.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Checkbox(
+                checked = correctionChecked,
+                onCheckedChange = onCorrectionChange
+            )
+            Text(
+                correctionLabel,
+                style = MaterialTheme.typography.bodySmall
+            )
+        }
+        // 第3列：門檻（滑動數字＋打字輸入）
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -410,23 +470,6 @@ private fun FilterBlock(
                 UiText.t(UiText.OR_MORE),
                 style = MaterialTheme.typography.bodyMedium,
                 modifier = Modifier.padding(start = 4.dp)
-            )
-        }
-        // 第3列：修正勾選
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clickable { onCorrectionChange(!correctionChecked) }
-                .padding(start = 16.dp, top = 4.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Checkbox(
-                checked = correctionChecked,
-                onCheckedChange = onCorrectionChange
-            )
-            Text(
-                correctionLabel,
-                style = MaterialTheme.typography.bodySmall
             )
         }
     }
