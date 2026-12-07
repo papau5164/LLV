@@ -3,17 +3,14 @@ package com.llv.app.ui.screens
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -21,20 +18,25 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.ArrowDropDown
+import androidx.compose.material.icons.filled.ArrowDropUp
 import androidx.compose.material3.Button
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
@@ -42,17 +44,19 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.llv.app.data.Lang
 import com.llv.app.ui.AppState
 import com.llv.app.ui.UiText
 
 /**
- * 「背單字」設定頁：題組多選（含全選）＋從未測驗＋常錯字/熟悉字過濾＋此次測驗數量。
+ * 「背單字」設定頁：
+ * 標籤下拉選單 → 出題條件（必定加入未測驗＋挑出常錯字＋剔除熟悉字）→ 此次測驗數量。
+ * 未選標籤＝0 個單字，開始測驗按鈕反灰。
  */
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun StudySetupScreen(
     state: AppState,
@@ -61,7 +65,7 @@ fun StudySetupScreen(
     onBack: () -> Unit,
     onStudy: () -> Unit
 ) {
-    // 目前題庫（題組∩語言完整∩過濾條件），隨設定即時重算
+    // 目前題庫（標籤∩語言完整∩過濾條件），隨設定即時重算
     val pool = state.studyPool(promptLang, targetLang)
     // 此次測驗數量：-1＝全部；實際顯示值＝clamp 到題庫量
     val effectiveQuiz =
@@ -72,8 +76,7 @@ fun StudySetupScreen(
 
     // 次數上限來源：標籤挑選（語言完整）單字中的最大統計值
     val baseWords = state.words.filter { w ->
-        (state.studyTags.isEmpty() || w.tags.any { it in state.studyTags }) &&
-            w.isCompleteFor(promptLang, targetLang)
+        w.tags.any { it in state.studyTags } && w.isCompleteFor(promptLang, targetLang)
     }
     val wrongRange =
         1..maxOf(1, baseWords.maxOfOrNull { state.statsOf(it.id).wrong } ?: 1)
@@ -108,43 +111,21 @@ fun StudySetupScreen(
                 .padding(16.dp)
                 .verticalScroll(rememberScrollState())
         ) {
-            // ---- 題組選擇（全選按鈕＋各標籤 chips）----
-            if (state.tags.isNotEmpty()) {
-                Text(
-                    UiText.t(UiText.SELECT_TAGS),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(start = 4.dp, bottom = 6.dp)
-                )
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    // 全選：點擊全選標籤、再點全部清除（清除＝無選中＝全部單字）
-                    TagChip(
-                        label = UiText.t(UiText.SELECT_ALL),
-                        selected = allTagsSelected,
-                        onClick = {
-                            state.studyTags =
-                                if (allTagsSelected) emptySet()
-                                else state.tags.map { it.id }.toSet()
-                        }
-                    )
-                    state.tags.forEach { tag ->
-                        TagChip(
-                            label = tag.name(UiText.current),
-                            selected = tag.id in state.studyTags,
-                            onClick = {
-                                state.studyTags =
-                                    if (tag.id in state.studyTags) state.studyTags - tag.id
-                                    else state.studyTags + tag.id
-                            }
-                        )
-                    }
+            // ---- 卡片1：選擇標籤（下拉勾選選單，過長可滾動） ----
+            TagDropdownCard(
+                state = state,
+                allTagsSelected = allTagsSelected,
+                onToggleAll = {
+                    state.studyTags =
+                        if (allTagsSelected) emptySet()
+                        else state.tags.map { it.id }.toSet()
                 }
-                Spacer(Modifier.height(4.dp))
+            )
+            Spacer(Modifier.height(12.dp))
 
-                // 必定加入從未測驗過的單字（不受常錯字/熟悉字過濾影響）
+            // ---- 卡片2：出題條件 ----
+            SectionCard {
+                // 必定加入從未測驗過的單字（預設勾選）
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -155,42 +136,77 @@ fun StudySetupScreen(
                         checked = state.includeNeverTested,
                         onCheckedChange = { state.includeNeverTested = it }
                     )
+                    Column {
+                        Text(
+                            UiText.t(UiText.INCLUDE_UNTESTED),
+                            style = MaterialTheme.typography.bodyMedium
+                        )
+                        Text(
+                            UiText.t(UiText.UNTESTED_HINT),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+                HorizontalDivider(
+                    modifier = Modifier.padding(vertical = 10.dp),
+                    thickness = 1.dp,
+                    color = MaterialTheme.colorScheme.outlineVariant
+                )
+                // 挑出常錯字（選出）：只挑出錯 N 次以上的單字
+                FilterBlock(
+                    name = UiText.t(UiText.WRONG_FILTER),
+                    checked = state.frequentWrongOnly,
+                    onCheckedChange = { state.frequentWrongOnly = it },
+                    prefix = UiText.t(UiText.WRONG_PREFIX),
+                    value = state.wrongMin,
+                    range = wrongRange,
+                    onValueChange = { state.wrongMin = it },
+                    correctionChecked = state.wrongUseCorrectAdj,
+                    onCorrectionChange = { state.wrongUseCorrectAdj = it },
+                    correctionLabel = UiText.t(UiText.WRONG_CORRECT_ADJ)
+                )
+                Spacer(Modifier.height(10.dp))
+                // 剔除熟悉字（剔除）：對 N 次以上的熟悉字不出現（與挑出常錯字可並存）
+                FilterBlock(
+                    name = UiText.t(UiText.CORRECT_FILTER),
+                    checked = state.correctOverOnly,
+                    onCheckedChange = { state.correctOverOnly = it },
+                    prefix = UiText.t(UiText.CORRECT_PREFIX),
+                    value = state.correctMin,
+                    range = correctRange,
+                    onValueChange = { state.correctMin = it },
+                    correctionChecked = state.correctUseWrongAdj,
+                    onCorrectionChange = { state.correctUseWrongAdj = it },
+                    correctionLabel = UiText.t(UiText.CORRECT_WRONG_ADJ)
+                )
+            }
+            Spacer(Modifier.height(12.dp))
+
+            // ---- 卡片3：此次測驗選出 ----
+            SectionCard {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
                     Text(
-                        UiText.t(UiText.INCLUDE_UNTESTED),
+                        UiText.t(UiText.QUIZ_PREFIX),
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    SwipeNumberInput(
+                        value = effectiveQuiz,
+                        range = 1..maxOf(1, pool.size),
+                        onValueChange = { state.quizCount = it },
+                        enabled = pool.isNotEmpty()
+                    )
+                    Spacer(Modifier.width(4.dp))
+                    Text(
+                        UiText.t(UiText.QUIZ_UNIT),
                         style = MaterialTheme.typography.bodyMedium
                     )
                 }
-                Spacer(Modifier.height(12.dp))
             }
-
-            // ---- 挑出常錯字（選出）：只挑出錯 N 次以上的單字 ----
-            FilterBlock(
-                name = UiText.t(UiText.WRONG_FILTER),
-                checked = state.frequentWrongOnly,
-                onCheckedChange = { state.frequentWrongOnly = it },
-                prefix = UiText.t(UiText.WRONG_PREFIX),
-                value = state.wrongMin,
-                range = wrongRange,
-                onValueChange = { state.wrongMin = it },
-                correctionChecked = state.wrongUseCorrectAdj,
-                onCorrectionChange = { state.wrongUseCorrectAdj = it },
-                correctionLabel = UiText.t(UiText.WRONG_CORRECT_ADJ)
-            )
-            Spacer(Modifier.height(8.dp))
-
-            // ---- 剔除熟悉字（剔除）：對 N 次以上的熟悉字不出現（與挑出常錯字可並存） ----
-            FilterBlock(
-                name = UiText.t(UiText.CORRECT_FILTER),
-                checked = state.correctOverOnly,
-                onCheckedChange = { state.correctOverOnly = it },
-                prefix = UiText.t(UiText.CORRECT_PREFIX),
-                value = state.correctMin,
-                range = correctRange,
-                onValueChange = { state.correctMin = it },
-                correctionChecked = state.correctUseWrongAdj,
-                onCorrectionChange = { state.correctUseWrongAdj = it },
-                correctionLabel = UiText.t(UiText.CORRECT_WRONG_ADJ)
-            )
             Spacer(Modifier.height(20.dp))
 
             // ---- 目前選擇的總單字量（字體放大）----
@@ -204,9 +220,8 @@ fun StudySetupScreen(
                 Text(
                     UiText.t(
                         when {
-                            state.words.isEmpty() -> UiText.NO_WORDS
-                            state.studyTags.isNotEmpty() &&
-                                state.words.none { w -> w.tags.any { it in state.studyTags } } ->
+                            state.studyTags.isEmpty() -> UiText.SELECT_TAGS_FIRST
+                            state.words.none { w -> w.tags.any { it in state.studyTags } } ->
                                 UiText.NO_TAG_WORDS
                             else -> UiText.NO_COMPLETE_WORDS
                         }
@@ -215,32 +230,9 @@ fun StudySetupScreen(
                     color = MaterialTheme.colorScheme.error
                 )
             }
-            Spacer(Modifier.height(20.dp))
+            Spacer(Modifier.height(16.dp))
 
-            // ---- 此次測驗選出 X 個（滑動＋打字輸入）----
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    UiText.t(UiText.QUIZ_PREFIX),
-                    style = MaterialTheme.typography.bodyMedium
-                )
-                Spacer(Modifier.width(8.dp))
-                SwipeNumberInput(
-                    value = effectiveQuiz,
-                    range = 1..maxOf(1, pool.size),
-                    onValueChange = { state.quizCount = it },
-                    enabled = pool.isNotEmpty()
-                )
-                Spacer(Modifier.width(4.dp))
-                Text(
-                    UiText.t(UiText.QUIZ_UNIT),
-                    style = MaterialTheme.typography.bodyMedium
-                )
-            }
-            Spacer(Modifier.height(24.dp))
-
+            // ---- 開始測驗（無單字時反灰）----
             Button(
                 onClick = onStudy,
                 enabled = pool.isNotEmpty(),
@@ -252,9 +244,124 @@ fun StudySetupScreen(
     }
 }
 
+/** 区块卡片：淡色圆角容器。 */
+@Composable
+private fun SectionCard(content: @Composable () -> Unit) {
+    Surface(
+        tonalElevation = 2.dp,
+        shape = MaterialTheme.shapes.medium,
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(modifier = Modifier.padding(14.dp)) { content() }
+    }
+}
+
 /**
- * 過濾項區塊：
- * 第1列＝過濾勾選＋名稱＋（啟用時）修正勾選；第2列＝前綴＋滑動數字＋輸入框＋「次以上」。
+ * 標籤下拉選單卡片：標題列點擊展開/收合；內容為勾選清單（全選＋各標籤），
+ * 標籤過多時內部滾動（最高 220dp）。
+ */
+@Composable
+private fun TagDropdownCard(
+    state: AppState,
+    allTagsSelected: Boolean,
+    onToggleAll: () -> Unit
+) {
+    var expanded by remember { mutableStateOf(false) }
+    Surface(
+        tonalElevation = 2.dp,
+        shape = MaterialTheme.shapes.medium,
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(modifier = Modifier.padding(14.dp)) {
+            // 標題列：名稱＋已選摘要＋箭頭
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { expanded = !expanded },
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        UiText.t(UiText.SELECT_TAGS),
+                        style = MaterialTheme.typography.titleMedium
+                    )
+                    Text(
+                        if (state.studyTags.isEmpty()) UiText.t(UiText.NO_TAG_SELECTED)
+                        else UiText.t(UiText.SELECTED_TAG_COUNT, state.studyTags.size),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                Icon(
+                    imageVector = if (expanded) Icons.Filled.ArrowDropUp
+                    else Icons.Filled.ArrowDropDown,
+                    contentDescription = null
+                )
+            }
+            if (expanded) {
+                Spacer(Modifier.height(8.dp))
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(max = 220.dp)
+                        .verticalScroll(rememberScrollState())
+                ) {
+                    // 全選：點擊全選、再點全部清除
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable(onClick = onToggleAll),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Checkbox(
+                            checked = allTagsSelected,
+                            onCheckedChange = { onToggleAll() }
+                        )
+                        Text(
+                            UiText.t(UiText.SELECT_ALL),
+                            style = MaterialTheme.typography.titleSmall
+                        )
+                    }
+                    HorizontalDivider(
+                        modifier = Modifier.padding(vertical = 4.dp),
+                        thickness = 1.dp,
+                        color = MaterialTheme.colorScheme.outlineVariant
+                    )
+                    state.tags.forEach { tag ->
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable {
+                                    state.studyTags =
+                                        if (tag.id in state.studyTags) state.studyTags - tag.id
+                                        else state.studyTags + tag.id
+                                }
+                                .padding(vertical = 2.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Checkbox(
+                                checked = tag.id in state.studyTags,
+                                onCheckedChange = {
+                                    state.studyTags =
+                                        if (tag.id in state.studyTags) state.studyTags - tag.id
+                                        else state.studyTags + tag.id
+                                }
+                            )
+                            Text(
+                                tag.name(UiText.current),
+                                style = MaterialTheme.typography.bodyMedium
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/**
+ * 過濾項區塊（3列）：
+ * 第1列＝勾選＋名稱；第2列＝前綴＋滑動數字＋輸入框＋「次以上」；第3列＝修正勾選。
  */
 @Composable
 private fun FilterBlock(
@@ -269,36 +376,18 @@ private fun FilterBlock(
     onCorrectionChange: (Boolean) -> Unit,
     correctionLabel: String
 ) {
+    // 第1列：過濾勾選＋名稱（整列可點）
     Row(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable { onCheckedChange(!checked) },
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Checkbox(
-            checked = checked,
-            onCheckedChange = onCheckedChange
-        )
-        Text(
-            name,
-            style = MaterialTheme.typography.titleSmall,
-            modifier = Modifier.weight(1f)
-        )
-        if (checked) {
-            Row(
-                modifier = Modifier.clickable { onCorrectionChange(!correctionChecked) },
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Checkbox(
-                    checked = correctionChecked,
-                    onCheckedChange = onCorrectionChange
-                )
-                Text(
-                    correctionLabel,
-                    style = MaterialTheme.typography.bodySmall
-                )
-            }
-        }
+        Checkbox(checked = checked, onCheckedChange = onCheckedChange)
+        Text(name, style = MaterialTheme.typography.titleSmall)
     }
     if (checked) {
+        // 第2列：門檻（滑動數字＋打字輸入）
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -321,6 +410,23 @@ private fun FilterBlock(
                 UiText.t(UiText.OR_MORE),
                 style = MaterialTheme.typography.bodyMedium,
                 modifier = Modifier.padding(start = 4.dp)
+            )
+        }
+        // 第3列：修正勾選
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable { onCorrectionChange(!correctionChecked) }
+                .padding(start = 16.dp, top = 4.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Checkbox(
+                checked = correctionChecked,
+                onCheckedChange = onCorrectionChange
+            )
+            Text(
+                correctionLabel,
+                style = MaterialTheme.typography.bodySmall
             )
         }
     }

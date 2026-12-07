@@ -54,8 +54,8 @@ class AppState(context: Context) {
     /** 題組選擇（多選；空集合＝全部單字）。僅記憶體狀態，不持久化。 */
     var studyTags: Set<Long> by mutableStateOf(emptySet())
 
-    /** 必定加入從未測驗過的單字（不受常錯字/熟悉字過濾影響）。 */
-    var includeNeverTested by mutableStateOf(false)
+    /** 必定加入從未測驗過的單字（不受常錯字/熟悉字過濾影響）。預設勾選。 */
+    var includeNeverTested by mutableStateOf(true)
 
     // ---- 背單字設定（「背單字」設定頁使用）----
     /** 常錯字篩選開關。 */
@@ -81,11 +81,8 @@ class AppState(context: Context) {
 
     /** 目前題庫：題組（多選聯集；空＝全部）∩ 題目/答案語言完整 ∩ 常錯字/正確篩選。 */
     fun studyPool(prompt: Lang, target: Lang): List<Word> {
-        val base = if (studyTags.isEmpty()) {
-            words
-        } else {
-            words.filter { w -> w.tags.any { it in studyTags } }
-        }
+        // 未選標籤＝0 個單字（需至少選一個標籤才能開始測驗）
+        val base = words.filter { w -> w.tags.any { it in studyTags } }
         val complete = base.filter { it.isCompleteFor(prompt, target) }
         if (!frequentWrongOnly && !correctOverOnly) return complete
         return complete.filter { w ->

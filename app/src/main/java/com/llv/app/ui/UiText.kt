@@ -271,8 +271,24 @@ object UiText {
         Lang.ZH to "全部單字", Lang.ZH_HANS to "全部单词"
     )
     val SELECT_TAGS = mapOf(
-        Lang.EN to "Choose word sets", Lang.JA to "題組を選択",
-        Lang.ZH to "選擇題組", Lang.ZH_HANS to "选择题组"
+        Lang.EN to "Select tags", Lang.JA to "タグを選択",
+        Lang.ZH to "選擇標籤", Lang.ZH_HANS to "选择标签"
+    )
+    val NO_TAG_SELECTED = mapOf(
+        Lang.EN to "None selected", Lang.JA to "未選択",
+        Lang.ZH to "尚未選擇", Lang.ZH_HANS to "尚未选择"
+    )
+    val SELECTED_TAG_COUNT = mapOf(
+        Lang.EN to "%1\$d tags selected",
+        Lang.JA to "%1\$d 個のタグを選択中",
+        Lang.ZH to "已選 %1\$d 個標籤",
+        Lang.ZH_HANS to "已选 %1\$d 个标签"
+    )
+    val SELECT_TAGS_FIRST = mapOf(
+        Lang.EN to "Please select at least one tag.",
+        Lang.JA to "タグを1つ以上選択してください。",
+        Lang.ZH to "請先選擇標籤。",
+        Lang.ZH_HANS to "请先选择标签。"
     )
     val ADD_TAG = mapOf(
         Lang.EN to "New tag", Lang.JA to "タグを追加",
@@ -303,10 +319,10 @@ object UiText {
         Lang.ZH_HANS to "还没有标签，点下方按钮新增。"
     )
     val NO_TAG_WORDS = mapOf(
-        Lang.EN to "No complete words in this word set.",
-        Lang.JA to "この題組に完全な単語がありません。",
-        Lang.ZH to "此題組沒有完整的單字。",
-        Lang.ZH_HANS to "此题组没有完整的单词。"
+        Lang.EN to "No complete words in this tag.",
+        Lang.JA to "このタグに完全な単語がありません。",
+        Lang.ZH to "此標籤沒有完整的單字。",
+        Lang.ZH_HANS to "此标签没有完整的单词。"
     )
 
     // ---- 首頁／背單字設定頁 ----
@@ -361,6 +377,12 @@ object UiText {
         Lang.JA to "未テストの単語を必ず含める",
         Lang.ZH to "必定加入從未測驗過的單字",
         Lang.ZH_HANS to "必定加入从未测验过的单词"
+    )
+    val UNTESTED_HINT = mapOf(
+        Lang.EN to "(unaffected by the wrong-count filter)",
+        Lang.JA to "(誤答回数フィルターの効果を受けません)",
+        Lang.ZH to "(不受常錯字篩選影響)",
+        Lang.ZH_HANS to "(不受常错字筛选影响)"
     )
     val CORRECT_FILTER = mapOf(
         Lang.EN to "Exclude familiar words",
