@@ -1,0 +1,219 @@
+package com.llv.app.ui.screens
+
+import android.speech.tts.TextToSpeech
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.VolumeOff
+import androidx.compose.material.icons.filled.VolumeUp
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
+import com.llv.app.data.Lang
+import com.llv.app.ui.AppState
+import com.llv.app.ui.UiText
+import java.util.Locale
+
+@Composable
+fun HomeScreen(
+    state: AppState,
+    onStudy: (Lang, Lang) -> Unit,
+    onList: () -> Unit
+) {
+    // 語言設定存在 AppState（含持久化），不再用畫面在地狀態
+    val prompt = state.promptLang
+    val target = state.targetLang
+
+    // TTS：開關開啟時用「測驗語言」讀一声哈囉回饋
+    val context = LocalContext.current
+    var tts by remember { mutableStateOf<TextToSpeech?>(null) }
+    DisposableEffect(prompt) {
+        var t: TextToSpeech? = null
+        t = TextToSpeech(context) { status ->
+            val inst = t
+            if (inst != null && status == TextToSpeech.SUCCESS) {
+                inst.setLanguage(
+                    when (prompt) {
+                        Lang.EN -> Locale.US
+                        Lang.JA -> Locale.JAPAN
+                        Lang.ZH -> Locale.TRADITIONAL_CHINESE
+                    }
+                )
+                tts = inst
+            }
+        }
+        onDispose { t.shutdown() }
+    }
+
+    Scaffold { padding ->
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(padding)
+                .padding(24.dp)
+                .verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.Center
+        ) {
+            // 軟體名稱：漸層色彩 + 特粗字體 + 字距特效（品牌固定，不隨語系切換）
+            Text(
+                "LLV",
+                style = MaterialTheme.typography.displayLarge.copy(
+                    fontWeight = FontWeight.Black,
+                    letterSpacing = 0.15.em,
+                    brush = Brush.linearGradient(
+                        listOf(
+                            MaterialTheme.colorScheme.primary,
+                            MaterialTheme.colorScheme.tertiary
+                        )
+                    )
+                )
+            )
+            // 品牌副標：永遠顯示英文，等寬字體 + 不同顏色
+            Text(
+                "Learning Language Vocabulary",
+                style = MaterialTheme.typography.titleMedium.copy(
+                    fontFamily = FontFamily.Monospace,
+                    letterSpacing = 0.08.em,
+                    color = MaterialTheme.colorScheme.secondary
+                )
+            )
+            Spacer(Modifier.height(24.dp))
+
+            Card(modifier = Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(16.dp)) {
+                    Text(
+                        UiText.t(UiText.WORD_COUNT, state.words.size),
+                        style = MaterialTheme.typography.titleMedium
+                    )
+                    Spacer(Modifier.height(16.dp))
+
+                    // 答案語言先選（三種語言都可選）
+                    Text(UiText.t(UiText.TARGET_LABEL), style = MaterialTheme.typography.labelLarge)
+                    Row {
+                        Lang.entries.forEach { lang ->
+                            FilterChip(
+                                selected = target == lang,
+                                onClick = {
+                                    state.targetLang = lang
+                                    // 題目語言不能與答案相同，相同時自動换掉
+                                    if (state.promptLang == lang) {
+                                        state.promptLang = Lang.entries.first { it != lang }
+                                    }
+                                },
+                                label = { Text(UiText.langLabel(lang)) },
+                                modifier = Modifier.padding(end = 8.dp)
+                            )
+                        }
+                    }
+                    Spacer(Modifier.height(12.dp))
+
+                    // 題目語言：與答案相同的選項反灰不可點
+                    Text(UiText.t(UiText.PROMPT_LABEL), style = MaterialTheme.typography.labelLarge)
+                    Row {
+                        Lang.entries.forEach { lang ->
+                            FilterChip(
+                                selected = prompt == lang,
+                                enabled = lang != target,
+                                onClick = { state.promptLang = lang },
+                                label = { Text(UiText.langLabel(lang)) },
+                                modifier = Modifier.padding(end = 8.dp)
+                            )
+                        }
+                    }
+
+                    Spacer(Modifier.height(12.dp))
+
+                    // 語音朗讀開關（預設關閉）
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            UiText.t(UiText.SOUND_READ),
+                            style = MaterialTheme.typography.bodyMedium,
+                            modifier = Modifier.weight(1f)
+                        )
+                        // 與作答頁一致的喇叭 Icon 按鈕
+                        IconButton(
+                            onClick = {
+                                val enabled = !state.soundEnabled
+                                state.soundEnabled = enabled
+                                if (enabled) {
+                                    // 反饋：用當下測驗語言讀「哈囉」，提醒已開啟並確認音量
+                                    val hello = when (prompt) {
+                                        Lang.EN -> "Hello"
+                                        Lang.JA -> "こんにちは"
+                                        Lang.ZH -> "哈囉"
+                                    }
+                                    tts?.speak(
+                                        hello,
+                                        TextToSpeech.QUEUE_FLUSH,
+                                        null,
+                                        "llv_hello"
+                                    )
+                                }
+                            }
+                        ) {
+                            Icon(
+                                if (state.soundEnabled) Icons.Default.VolumeUp else Icons.Default.VolumeOff,
+                                contentDescription = UiText.t(UiText.SOUND_READ),
+                                tint = if (state.soundEnabled) {
+                                    MaterialTheme.colorScheme.primary
+                                } else {
+                                    MaterialTheme.colorScheme.onSurfaceVariant
+                                }
+                            )
+                        }
+                    }
+
+                    Spacer(Modifier.height(24.dp))
+                    Button(
+                        onClick = { onStudy(prompt, target) },
+                        enabled = state.words.isNotEmpty(),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(
+                            UiText.t(
+                                UiText.START_STUDY,
+                                UiText.langLabel(prompt),
+                                UiText.langLabel(target)
+                            )
+                        )
+                    }
+                    Spacer(Modifier.height(12.dp))
+                    OutlinedButton(onClick = onList, modifier = Modifier.fillMaxWidth()) {
+                        Text(UiText.t(UiText.WORD_LIST))
+                    }
+                }
+            }
+        }
+    }
+}

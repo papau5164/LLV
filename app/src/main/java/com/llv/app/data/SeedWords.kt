@@ -1,0 +1,47 @@
+package com.llv.app.data
+
+/** Starter vocabulary (JLPT N5 附近程度的常用單字)，英文附 KK 音標。 */
+object SeedWords {
+    fun list(): List<Word> = listOf(
+        Word(1, "water", "ˈwɑtɚ", "水", "みず", "水"),
+        Word(2, "fire", "ˈfaɪɚ", "火", "ひ", "火"),
+        Word(3, "dog", "dɔɡ", "犬", "いぬ", "狗"),
+        Word(4, "cat", "kæt", "猫", "ねこ", "貓"),
+        Word(5, "eat", "it", "食べる", "たべる", "吃"),
+        Word(6, "drink", "drɪŋk", "飲む", "のむ", "喝"),
+        Word(7, "sleep", "slip", "寝る", "ねる", "睡"),
+        Word(8, "see / watch", "si", "見る", "みる", "看"),
+        Word(9, "listen", "ˈlɪsən", "聞く", "きく", "聽"),
+        Word(10, "buy", "baɪ", "買う", "かう", "買"),
+        Word(11, "today", "təˈdeɪ", "今日", "きょう", "今天"),
+        Word(12, "tomorrow", "təˈmɑroʊ", "明日", "あした", "明天"),
+        Word(13, "yesterday", "ˈjɛstɚdeɪ", "昨日", "きのう", "昨天"),
+        Word(14, "morning", "ˈmɔrnɪŋ", "朝", "あさ", "早上"),
+        Word(15, "night", "naɪt", "夜", "よる", "夜晚"),
+        Word(16, "friend", "frɛnd", "友達", "ともだち", "朋友"),
+        Word(17, "family", "ˈfæməli", "家族", "かぞく", "家庭"),
+        Word(18, "school", "skul", "学校", "がっこう", "學校"),
+        Word(19, "teacher", "ˈtitʃɚ", "先生", "せんせい", "老師"),
+        Word(20, "student", "ˈstudnt", "学生", "がくせい", "學生"),
+        Word(21, "big", "bɪɡ", "大きい", "おおきい", "大"),
+        Word(22, "small", "smɔl", "小さい", "ちいさい", "小"),
+        Word(23, "new", "nu", "新しい", "あたらしい", "新的"),
+        Word(24, "old (used long)", "oʊld", "古い", "ふるい", "舊的"),
+        Word(25, "tasty", "ˈteɪsti", "おいしい", "おいしい", "好吃"),
+        Word(26, "easy", "ˈizi", "易しい", "やさしい", "容易的"),
+        Word(27, "difficult", "ˈdɪfɪkəlt", "難しい", "むずかしい", "困難的"),
+        Word(28, "happy", "ˈhæpi", "嬉しい", "うれしい", "高興"),
+        Word(29, "sad", "sæd", "悲しい", "かなしい", "悲傷"),
+        Word(30, "to go", "ɡoʊ", "行く", "いく", "去"),
+        Word(31, "to come", "kʌm", "来る", "くる", "來"),
+        Word(32, "to return home", "hoʊm", "帰る", "かえる", "回家"),
+        Word(33, "to give", "ɡɪv", "上げる", "あげる", "給"),
+        Word(34, "money", "ˈmʌni", "お金", "おかね", "錢"),
+        Word(35, "time", "taɪm", "時間", "じかん", "時間"),
+        Word(36, "book", "bʊk", "本", "ほん", "書"),
+        Word(37, "car", "kɑr", "車", "くるま", "車"),
+        Word(38, "station", "ˈsteɪʃən", "駅", "えき", "車站"),
+        Word(39, "mountain", "ˈmaʊntən", "山", "やま", "山"),
+        Word(40, "rain", "reɪn", "雨", "あめ", "雨")
+    )
+}
