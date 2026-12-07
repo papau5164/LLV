@@ -335,10 +335,10 @@ object UiText {
         Lang.ZH_HANS to "目前选择：%1\$d 个单词"
     )
     val WRONG_FILTER = mapOf(
-        Lang.EN to "Frequently-wrong filter",
-        Lang.JA to "頻出ミスイタンゴ ロジック",
-        Lang.ZH to "常錯字",
-        Lang.ZH_HANS to "常错字"
+        Lang.EN to "Pick frequently-wrong words",
+        Lang.JA to "頻出ミスを抽出",
+        Lang.ZH to "挑出常錯字",
+        Lang.ZH_HANS to "挑出常错字"
     )
     val WRONG_PREFIX = mapOf(
         Lang.EN to "", Lang.JA to "", Lang.ZH to "錯", Lang.ZH_HANS to "错"
@@ -363,10 +363,10 @@ object UiText {
         Lang.ZH_HANS to "必定加入从未测验过的单词"
     )
     val CORRECT_FILTER = mapOf(
-        Lang.EN to "Familiar words filter",
-        Lang.JA to "習得単語ロジック",
-        Lang.ZH to "熟悉字",
-        Lang.ZH_HANS to "熟悉字"
+        Lang.EN to "Exclude familiar words",
+        Lang.JA to "習得単語を除外",
+        Lang.ZH to "剔除熟悉字",
+        Lang.ZH_HANS to "剔除熟悉字"
     )
     val WRONG_CORRECT_ADJ = mapOf(
         Lang.EN to "Adjust by total correct",
