@@ -161,12 +161,18 @@ object UiText {
         Lang.ZH to "需要加強的單字：", Lang.ZH_HANS to "需要加强单字："
     )
     val PRACTICE_WRONG = mapOf(
-        Lang.EN to "Practice wrong words only", Lang.JA to "間違った単語だけ練習",
-        Lang.ZH to "只練錯的單字", Lang.ZH_HANS to "只练错的单词"
+        Lang.EN to "Retest wrong words", Lang.JA to "誤答単語を再テスト",
+        Lang.ZH to "錯誤單字再次測驗", Lang.ZH_HANS to "错误单词再次测验"
     )
     val RESTART_ALL = mapOf(
-        Lang.EN to "Restart all", Lang.JA to "最初からやり直す",
-        Lang.ZH to "全部重新來過", Lang.ZH_HANS to "全部重新来过"
+        Lang.EN to "Retest all", Lang.JA to "すべて再テスト",
+        Lang.ZH to "全部再次測驗", Lang.ZH_HANS to "全部再次测验"
+    )
+    val RESELECT_FILTER = mapOf(
+        Lang.EN to "Reselect quiz words",
+        Lang.JA to "テスト単語を再選択",
+        Lang.ZH to "重新篩選測驗單字",
+        Lang.ZH_HANS to "重新筛选测验单词"
     )
     val SHOW_ANSWER = mapOf(
         Lang.EN to "Show answer", Lang.JA to "解答を見る",

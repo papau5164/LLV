@@ -58,7 +58,8 @@ fun LLVApp() {
                 state = appState,
                 promptLang = prompt,
                 targetLang = target,
-                onBack = { navController.popBackStack() }
+                onBack = { navController.popBackStack() },
+                onReselect = { navController.popBackStack() }
             )
         }
         composable(Routes.LIST) {

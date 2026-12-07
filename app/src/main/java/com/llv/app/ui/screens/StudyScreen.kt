@@ -35,6 +35,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -78,7 +79,8 @@ fun StudyScreen(
     state: AppState,
     promptLang: Lang,
     targetLang: Lang,
-    onBack: () -> Unit
+    onBack: () -> Unit,
+    onReselect: () -> Unit
 ) {
     // 牌堆：設定頁篩選後的題庫隨機取 N 個（含題組∩語言完整∩常錯字）
     var deck by remember(promptLang, targetLang, state.studyTags) {
@@ -211,6 +213,14 @@ fun StudyScreen(
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Text(UiText.t(UiText.RESTART_ALL))
+                    }
+                    Spacer(Modifier.height(4.dp))
+                    // 重新篩選測驗單字：跳回「背單字」設定頁
+                    TextButton(
+                        onClick = onReselect,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(UiText.t(UiText.RESELECT_FILTER))
                     }
                     Spacer(Modifier.height(16.dp))
 
