@@ -1,7 +1,6 @@
 package com.llv.app.ui.screens
 
 import android.speech.tts.TextToSpeech
-import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -55,10 +54,8 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.key
-import kotlinx.coroutines.launch
 import kotlin.math.abs
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -434,8 +431,7 @@ fun StudyScreen(
                     },
                     onNavigatePrev = {
                         if (index > 0) goTo(index - 1)
-                    },
-                    onRevealChange = { revealed = it }
+                    }
                 ) {
                     // 點擊卡片：答案面＝答案（答案語言）＋題目（題目語言）都朗讀；題目面＝唸題目
                     if (revealed) {
@@ -617,34 +613,13 @@ private fun FlashCard(
     stats: com.llv.app.data.WordStats = com.llv.app.data.WordStats(),
     onNavigateNext: () -> Unit,
     onNavigatePrev: () -> Unit,
-    onRevealChange: (Boolean) -> Unit,
     onClick: () -> Unit
 ) {
-    // 翻轉角：0＝題目面、180＝答案面。換卡由外層 key(word.id) 重建→
-    // Animatable 直接初始於正確面、不從舊角度動畫（修正「下一題瞬間閃過答案」）
-    val rotation = remember { Animatable(if (revealed) 180f else 0f) }
-    // 垂直拖曳偷看：即時角度（null＝未拖曳）；拖曳中優先於 rotation.value
-    var dragRotation by remember { mutableStateOf<Float?>(null) }
-    var isPeeking by remember { mutableStateOf(false) }
-    // 水平拖曳輪盤回饋：整體卡片即時水平位移
+    // 水平拖曳輪盤回饋：整體卡片即時水平位移（翻面特效已移除，正反面直接切換）
     var dragOffsetX by remember { mutableFloatStateOf(0f) }
-    // 拖曳放開動畫期間抑制 LaunchedEffect(revealed) 搶動畫
-    var dragResolving by remember { mutableStateOf(false) }
-    val scope = rememberCoroutineScope()
     val dens = LocalDensity.current
-    val peekScale = with(dens) { 360f / 280.dp.toPx() } // 拖曳半張卡高(140dp)≈180°
     val navThreshold = with(dens) { 56.dp.toPx() }
     val maxOffset = with(dens) { 72.dp.toPx() }
-
-    // 外部改變 revealed（看答案／導航／作答）→ 動畫翻轉；拖曳中或放開動畫期間跳過
-    LaunchedEffect(revealed) {
-        if (!dragResolving && !isPeeking) {
-            rotation.animateTo(if (revealed) 180f else 0f)
-        }
-    }
-
-    val displayRotation = dragRotation ?: rotation.value
-    val frontVisible = displayRotation <= 90f
 
     Card(
         onClick = onClick,
@@ -661,80 +636,43 @@ private fun FlashCard(
             .pointerInput(Unit) {
                 var totalX = 0f
                 var totalY = 0f
-                var axis = 0 // 0＝未判定 1＝水平 2＝垂直
-                var startRot = 0f
+                var horizontal = false
                 detectDragGestures(
                     onDragStart = {
                         totalX = 0f
                         totalY = 0f
-                        axis = 0
-                        startRot = rotation.value
+                        horizontal = false
                         dragOffsetX = 0f
                     },
                     onDrag = { change, dragAmount ->
                         totalX += dragAmount.x
                         totalY += dragAmount.y
-                        if (axis == 0 && (abs(totalX) > 12f || abs(totalY) > 12f)) {
-                            axis = if (abs(totalX) >= abs(totalY)) 1 else 2
+                        if (!horizontal && (abs(totalX) > 12f || abs(totalY) > 12f)) {
+                            horizontal = abs(totalX) >= abs(totalY)
                         }
-                        when (axis) {
-                            // 垂直：偷看翻轉（上滑＝掀開看答案、下滑＝蓋回）
-                            2 -> {
-                                isPeeking = true
-                                change.consume()
-                                dragRotation =
-                                    (startRot - totalY * peekScale).coerceIn(0f, 180f)
-                            }
-                            // 水平：輪盤位移回饋（放開時決定翻頁）
-                            1 -> {
-                                change.consume()
-                                dragOffsetX =
-                                    (totalX * 0.4f).coerceIn(-maxOffset, maxOffset)
-                            }
-                            else -> Unit
+                        if (horizontal) {
+                            change.consume()
+                            dragOffsetX =
+                                (totalX * 0.4f).coerceIn(-maxOffset, maxOffset)
                         }
                     },
                     onDragEnd = {
-                        val endedAxis = axis
-                        isPeeking = false
-                        when (endedAxis) {
-                            // 垂直：摶開超過一半→顯示答案；否則蓋回
-                            2 -> {
-                                val endRot = dragRotation ?: rotation.value
-                                val target = if (endRot > 90f) 180f else 0f
-                                dragResolving = true
-                                scope.launch {
-                                    rotation.snapTo(endRot)
-                                    dragRotation = null
-                                    rotation.animateTo(target)
-                                    dragResolving = false
-                                }
-                                onRevealChange(target == 180f)
-                            }
-                            // 水平：依位移判定前/下一題
-                            1 -> {
-                                dragOffsetX = 0f
-                                when {
-                                    totalX < -navThreshold -> onNavigateNext()
-                                    totalX > navThreshold -> onNavigatePrev()
-                                }
-                            }
-                            else -> {
-                                dragRotation = null
-                                dragOffsetX = 0f
+                        dragOffsetX = 0f
+                        if (horizontal) {
+                            when {
+                                totalX < -navThreshold -> onNavigateNext()
+                                totalX > navThreshold -> onNavigatePrev()
                             }
                         }
                         totalX = 0f
                         totalY = 0f
-                        axis = 0
+                        horizontal = false
                     },
                     onDragCancel = {
-                        isPeeking = false
-                        dragRotation = null
                         dragOffsetX = 0f
                         totalX = 0f
                         totalY = 0f
-                        axis = 0
+                        horizontal = false
                     }
                 )
             }
@@ -744,16 +682,12 @@ private fun FlashCard(
             modifier = Modifier.fillMaxSize(),
             contentAlignment = Alignment.Center
         ) {
-            // 正面：隨卡片翻轉；超過 90° 時隱藏，避免看到鏡像文字
+            // 題目面：顯示答案時隱藏（直接切換、無翻面特效）
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 modifier = Modifier
                     .padding(16.dp)
-                    .graphicsLayer {
-                        rotationX = displayRotation
-                        cameraDistance = 16f * density
-                        alpha = if (frontVisible) 1f else 0f
-                    }
+                    .graphicsLayer { alpha = if (revealed) 0f else 1f }
             ) {
                 Text(
                     promptLang.icon(showFlags),
@@ -767,11 +701,7 @@ private fun FlashCard(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 modifier = Modifier
                     .padding(12.dp)
-                    .graphicsLayer {
-                        rotationX = displayRotation - 180f
-                        cameraDistance = 16f * density
-                        alpha = if (frontVisible) 0f else 1f
-                    }
+                    .graphicsLayer { alpha = if (revealed) 1f else 0f }
             ) {
                 Text(
                     answerLang.icon(showFlags),
