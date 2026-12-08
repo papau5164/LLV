@@ -338,7 +338,7 @@ fun StudyScreen(
             }
 
             LinearProgressIndicator(
-                progress = { (index + 1).toFloat() / deck.size },
+                progress = { answeredIndices.size.toFloat() / deck.size },
                 modifier = Modifier.fillMaxWidth()
             )
             Spacer(Modifier.height(8.dp))
@@ -400,9 +400,9 @@ fun StudyScreen(
                         color = MaterialTheme.colorScheme.error
                     )
                 }
-                // 右側：進度
+                // 右側：已作答數 / 總題目數
                 Text(
-                    "${index + 1} / ${deck.size}",
+                    "${answeredIndices.size} / ${deck.size}",
                     style = MaterialTheme.typography.labelMedium,
                     modifier = Modifier.align(Alignment.CenterEnd)
                 )
