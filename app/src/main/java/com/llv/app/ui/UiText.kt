@@ -305,8 +305,16 @@ object UiText {
         Lang.ZH to "全部單字", Lang.ZH_HANS to "全部单词"
     )
     val SELECT_TAGS = mapOf(
-        Lang.EN to "Select tags", Lang.JA to "タグを選択",
-        Lang.ZH to "選擇標籤", Lang.ZH_HANS to "选择标签"
+        Lang.EN to "Select tag word groups", Lang.JA to "タグ単語組を選択",
+        Lang.ZH to "選擇標籤單字組", Lang.ZH_HANS to "选择标签单词组"
+    )
+    val NO_WRONG_YET = mapOf(
+        Lang.EN to "No wrong answers yet", Lang.JA to "誤答はまだありません",
+        Lang.ZH to "未有錯字", Lang.ZH_HANS to "未有错字"
+    )
+    val NO_CORRECT_YET = mapOf(
+        Lang.EN to "No correct answers yet", Lang.JA to "正解はまだありません",
+        Lang.ZH to "未有對字", Lang.ZH_HANS to "未有对字"
     )
     val NO_TAG_SELECTED = mapOf(
         Lang.EN to "None selected", Lang.JA to "未選択",

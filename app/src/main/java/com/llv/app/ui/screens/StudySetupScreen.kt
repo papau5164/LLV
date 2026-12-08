@@ -79,10 +79,13 @@ fun StudySetupScreen(
     val baseWords = state.words.filter { w ->
         w.tags.any { it in state.studyTags } && w.isCompleteFor(promptLang, targetLang)
     }
-    val wrongRange =
-        1..maxOf(1, baseWords.maxOfOrNull { state.statsOf(it.id).wrong } ?: 1)
-    val correctRange =
-        1..maxOf(1, baseWords.maxOfOrNull { state.statsOf(it.id).correct } ?: 1)
+    val wrongMax = baseWords.maxOfOrNull { state.statsOf(it.id).wrong } ?: 0
+    val correctMax = baseWords.maxOfOrNull { state.statsOf(it.id).correct } ?: 0
+    // 選取範圍內錯/對次數全為 0（如新單字尚未測驗）→ 對應篩選無意義，反灰不能選
+    val wrongAvailable = wrongMax > 0
+    val correctAvailable = correctMax > 0
+    val wrongRange = 1..maxOf(1, wrongMax)
+    val correctRange = 1..maxOf(1, correctMax)
 
     // 每次開啟頁面重設「未測驗過單字必定加入」為勾選
     LaunchedEffect(Unit) { state.includeNeverTested = true }
@@ -92,6 +95,10 @@ fun StudySetupScreen(
     LaunchedEffect(correctRange) {
         state.correctMin = state.correctMin.coerceIn(correctRange)
     }
+
+    // 篩選不可用時自動取消勾選（避免背景計算與 UI 不一致）
+    LaunchedEffect(wrongAvailable) { if (!wrongAvailable) state.frequentWrongOnly = false }
+    LaunchedEffect(correctAvailable) { if (!correctAvailable) state.correctOverOnly = false }
 
     Scaffold(
         topBar = {
@@ -190,7 +197,10 @@ fun StudySetupScreen(
                         onValueChange = { state.wrongMin = it },
                         correctionChecked = state.wrongUseCorrectAdj,
                         onCorrectionChange = { state.wrongUseCorrectAdj = it },
-                        correctionLabel = UiText.t(UiText.WRONG_CORRECT_ADJ)
+                        correctionLabel = UiText.t(UiText.WRONG_CORRECT_ADJ),
+                        enabled = wrongAvailable,
+                        unavailableHint = if (!wrongAvailable && baseWords.isNotEmpty())
+                            UiText.t(UiText.NO_WRONG_YET) else null
                     )
                     Spacer(Modifier.height(10.dp))
                     // 剔除熟悉字（剔除）：對 N 次以上的熟悉字不出現（與挑出常錯字可並存）
@@ -204,7 +214,10 @@ fun StudySetupScreen(
                         onValueChange = { state.correctMin = it },
                         correctionChecked = state.correctUseWrongAdj,
                         onCorrectionChange = { state.correctUseWrongAdj = it },
-                        correctionLabel = UiText.t(UiText.CORRECT_WRONG_ADJ)
+                        correctionLabel = UiText.t(UiText.CORRECT_WRONG_ADJ),
+                        enabled = correctAvailable,
+                        unavailableHint = if (!correctAvailable && baseWords.isNotEmpty())
+                            UiText.t(UiText.NO_CORRECT_YET) else null
                     )
                 }
             }
@@ -319,7 +332,8 @@ private fun TagDropdownCard(
                         if (state.studyTags.isEmpty()) UiText.t(UiText.NO_TAG_SELECTED)
                         else UiText.t(UiText.SELECTED_TAG_COUNT, state.studyTags.size),
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        color = if (state.studyTags.isEmpty()) MaterialTheme.colorScheme.error
+                        else MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
                 Icon(
@@ -422,7 +436,8 @@ private fun TagDropdownCard(
 
 /**
  * 過濾項區塊（3列）：
- * 第1列＝勾選＋名稱；第2列＝修正勾選；第3列＝前綴＋滑動數字＋輸入框＋「次以上」。
+ * 第1列＝勾選＋名稱（enabled=false 時反灰＋粉紅提示）；第2列＝修正勾選；第3列＝前綴＋滑動數字＋輸入框＋「次以上」。
+ * 第2/3列僅在勾選且可用時顯示。
  */
 @Composable
 private fun FilterBlock(
@@ -435,19 +450,38 @@ private fun FilterBlock(
     onValueChange: (Int) -> Unit,
     correctionChecked: Boolean,
     onCorrectionChange: (Boolean) -> Unit,
-    correctionLabel: String
+    correctionLabel: String,
+    enabled: Boolean = true,
+    unavailableHint: String? = null
 ) {
-    // 第1列：過濾勾選＋名稱（整列可點）
+    // 第1列：過濾勾選＋名稱（整列可點；不可用時禁止切換＋粉紅小字提醒）
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable { onCheckedChange(!checked) },
+            .clickable { if (enabled) onCheckedChange(!checked) },
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Checkbox(checked = checked, onCheckedChange = onCheckedChange)
-        Text(name, style = MaterialTheme.typography.titleSmall)
+        Checkbox(
+            checked = checked,
+            onCheckedChange = onCheckedChange,
+            enabled = enabled
+        )
+        Text(
+            name,
+            style = MaterialTheme.typography.titleSmall,
+            color = if (enabled) MaterialTheme.colorScheme.onSurface
+            else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
+        )
+        if (unavailableHint != null) {
+            Spacer(Modifier.width(8.dp))
+            Text(
+                unavailableHint,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.error
+            )
+        }
     }
-    if (checked) {
+    if (checked && enabled) {
         // 第2列：修正勾選（放在門檻填入物件上面）
         Row(
             modifier = Modifier
