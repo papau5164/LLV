@@ -62,11 +62,14 @@ fun ListScreen(
     var query by remember { mutableStateOf("") }
     var deleting by remember { mutableStateOf<Word?>(null) }
 
-    // 動態搜尋：遍歷所有語言的文字與讀音
+    // 動態搜尋：遍歷所有語言的文字、讀音＋標籤名稱（所有語系版本）
     val filtered = state.words.filter { w ->
         query.isBlank() || Lang.entries.any { l ->
             w.text(l).contains(query, ignoreCase = true) ||
                 w.reading(l).contains(query, ignoreCase = true)
+        } || w.tags.any { id ->
+            state.tags.firstOrNull { it.id == id }?.names.orEmpty()
+                .values.any { it.contains(query, ignoreCase = true) }
         }
     }
 
