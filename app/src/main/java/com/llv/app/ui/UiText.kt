@@ -225,6 +225,31 @@ object UiText {
         Lang.ZH_HANS to "显示/隐藏读音（音标/假名）"
     )
 
+    val LISTENING_MODE = mapOf(
+        Lang.EN to "Listening mode (hide question)",
+        Lang.JA to "リスニングモード（問題非表示）",
+        Lang.ZH to "聽力模式（題目遮蔽）",
+        Lang.ZH_HANS to "听力模式（题目遮蔽）"
+    )
+    val SOUND_OFF = mapOf(
+        Lang.EN to "Turn off sound",
+        Lang.JA to "音效をオフ",
+        Lang.ZH to "關閉音效",
+        Lang.ZH_HANS to "关闭音效"
+    )
+    val ENABLE_SOUND_FOR_LISTENING = mapOf(
+        Lang.EN to "Sound will be enabled to read the question aloud. Enable?",
+        Lang.JA to "音效を有効にして題目を読み上げます。有効にしますか？",
+        Lang.ZH to "將會啟用音效朗讀題目，是否啟用？",
+        Lang.ZH_HANS to "将会启用音效朗读题目，是否启用？"
+    )
+    val SHOW_QUESTION_WHEN_MUTE = mapOf(
+        Lang.EN to "You're in listening mode (question hidden). Turning off sound will show the question on the card. Turn off?",
+        Lang.JA to "リスニングモード中（題目は非表示）。音效を切ると単字カードに題目を表示します。切りますか？",
+        Lang.ZH to "將會於單字卡顯示題目，是否關閉音效？",
+        Lang.ZH_HANS to "将会于单词卡显示题目，是否关闭音效？"
+    )
+
     // ---- List ----
     val LIST_TITLE = mapOf(
         Lang.EN to "Words (%1\$d)",

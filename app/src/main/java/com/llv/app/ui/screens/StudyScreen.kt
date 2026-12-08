@@ -22,10 +22,11 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.DeleteSweep
+import androidx.compose.material.icons.filled.CleaningServices
+import androidx.compose.material.icons.filled.Hearing
 import androidx.compose.material.icons.filled.Language
+import androidx.compose.material.icons.filled.Subtitles
 import androidx.compose.material.icons.filled.Visibility
-import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material.icons.filled.VolumeOff
 import androidx.compose.material.icons.filled.VolumeUp
 import androidx.compose.material3.AlertDialog
@@ -143,6 +144,10 @@ fun StudyScreen(
     val answerLang = answerLangOverride ?: targetLang
     // 清除測驗紀錄確認對話框
     var showClearDialog by remember { mutableStateOf(false) }
+    // 聽力模式（遮蔽題目、測驗聽力）＋兩個連動確認對話框
+    var listeningMode by remember { mutableStateOf(false) }
+    var showListeningDialog by remember { mutableStateOf(false) } // 開聽力但音效關→確認啟用音效
+    var showSoundOffDialog by remember { mutableStateOf(false) }  // 聽力中關音效→確認顯示題目
 
     // 語音合成（TTS）：每次發音前先切換該語言的 locale
     val context = LocalContext.current
@@ -334,19 +339,30 @@ fun StudyScreen(
             Box(modifier = Modifier.fillMaxWidth()) {
                 // 左側：顯示/隱藏發音＋聲音開關＋圖示模式切換（間距縮小）
                 Row(modifier = Modifier.align(Alignment.CenterStart)) {
+                    // 位置1：眼睛＝聽力模式開關（遮蔽題目；開時音效關→跳確認）
                     IconButton(
-                        onClick = { state.showReading = !state.showReading },
+                        onClick = {
+                            when {
+                                listeningMode -> listeningMode = false // 關聽力不連動關音效（可一邊看一邊聽）
+                                !state.soundEnabled -> showListeningDialog = true
+                                else -> listeningMode = true
+                            }
+                        },
                         modifier = Modifier.size(32.dp)
                     ) {
                         Icon(
-                            if (state.showReading) Icons.Default.Visibility else Icons.Default.VisibilityOff,
-                            contentDescription = UiText.t(UiText.SHOW_READING),
-                            tint = if (state.showReading) SoundOnGreen else MaterialTheme.colorScheme.error,
+                            Icons.Default.Visibility,
+                            contentDescription = UiText.t(UiText.LISTENING_MODE),
+                            tint = if (listeningMode) SoundOnGreen else MaterialTheme.colorScheme.error,
                             modifier = Modifier.size(20.dp)
                         )
                     }
+                    // 位置2：喇叭＝音效開關（聽力模式下關音效→跳確認）
                     IconButton(
-                        onClick = { state.soundEnabled = !state.soundEnabled },
+                        onClick = {
+                            if (state.soundEnabled && listeningMode) showSoundOffDialog = true
+                            else state.soundEnabled = !state.soundEnabled
+                        },
                         modifier = Modifier.size(32.dp)
                     ) {
                         Icon(
@@ -356,7 +372,19 @@ fun StudyScreen(
                             modifier = Modifier.size(20.dp)
                         )
                     }
-                    // 🌐 圖示模式切換（與首頁同一設定；系統為簡中時強制簡稱、隱藏按鈕）
+                    // 位置3：Subtitles＝讀音（注音）開關
+                    IconButton(
+                        onClick = { state.showReading = !state.showReading },
+                        modifier = Modifier.size(32.dp)
+                    ) {
+                        Icon(
+                            Icons.Default.Subtitles,
+                            contentDescription = UiText.t(UiText.SHOW_READING),
+                            tint = if (state.showReading) SoundOnGreen else MaterialTheme.colorScheme.error,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+                    // 位置4：🌐 圖示模式切換（與首頁同一設定；系統為簡中時強制簡稱、隱藏按鈕）
                     if (!state.forceCodeMode) {
                         IconButton(
                             onClick = { state.showFlags = !state.showFlags },
@@ -406,7 +434,7 @@ fun StudyScreen(
                     soundOn = state.soundEnabled,
                     showReading = state.showReading,
                     showFlags = state.effectiveShowFlags,
-                    tagNames = state.tagNamesOf(word),
+                    listeningMode = listeningMode,
                     stats = state.statsOf(word.id),
                     onNavigateNext = {
                         if (index < deck.size - 1) {
@@ -434,6 +462,18 @@ fun StudyScreen(
             // 答案面工具列：答案語言切換（下拉選單，僅當下單字）＋清除此單字測驗紀錄
             if (revealed) {
                 Spacer(Modifier.height(8.dp))
+                // 標籤行：「標籤:XXX、XXX」（自卡片答案面移出）
+                val cardTagNames = state.tagNamesOf(word)
+                if (cardTagNames.isNotEmpty()) {
+                    val tagSep = if (UiText.current.script == Script.LATIN) ", " else "、"
+                    Text(
+                        "${UiText.t(UiText.TAGS)}: ${cardTagNames.joinToString(tagSep)}",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    Spacer(Modifier.height(4.dp))
+                }
                 var langMenuOpen by remember { mutableStateOf(false) }
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -474,7 +514,7 @@ fun StudyScreen(
                             expanded = langMenuOpen,
                             onDismissRequest = { langMenuOpen = false }
                         ) {
-                            Lang.entries.filter { word.hasText(it) }.forEach { lang ->
+                            Lang.entries.filter { word.hasText(it) && it != promptLang }.forEach { lang ->
                                 DropdownMenuItem(
                                     leadingIcon = {
                                         Text(
@@ -502,16 +542,18 @@ fun StudyScreen(
                         }
                     }
                     Spacer(Modifier.weight(1f))
-                    IconButton(
-                        onClick = { showClearDialog = true },
-                        modifier = Modifier.size(36.dp)
-                    ) {
-                        Icon(
-                            Icons.Filled.DeleteSweep,
-                            contentDescription = UiText.t(UiText.CLEAR_WORD_RECORD),
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(20.dp)
-                        )
+                    if (state.statsOf(word.id).total > 0) {
+                        IconButton(
+                            onClick = { showClearDialog = true },
+                            modifier = Modifier.size(36.dp)
+                        ) {
+                            Icon(
+                                Icons.Filled.CleaningServices,
+                                contentDescription = UiText.t(UiText.CLEAR_WORD_RECORD),
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
                     }
                 }
             }
@@ -530,6 +572,47 @@ fun StudyScreen(
                     },
                     dismissButton = {
                         TextButton(onClick = { showClearDialog = false }) {
+                            Text(UiText.t(UiText.CANCEL))
+                        }
+                    }
+                )
+            }
+
+            // 對話框1：啟用聽力模式（音效當前關）
+            if (showListeningDialog) {
+                AlertDialog(
+                    onDismissRequest = { showListeningDialog = false },
+                    title = { Text(UiText.t(UiText.LISTENING_MODE)) },
+                    text = { Text(UiText.t(UiText.ENABLE_SOUND_FOR_LISTENING)) },
+                    confirmButton = {
+                        TextButton(onClick = {
+                            state.soundEnabled = true
+                            listeningMode = true
+                            showListeningDialog = false
+                        }) { Text(UiText.t(UiText.CONFIRM)) }
+                    },
+                    dismissButton = {
+                        TextButton(onClick = { showListeningDialog = false }) {
+                            Text(UiText.t(UiText.CANCEL))
+                        }
+                    }
+                )
+            }
+            // 對話框2：聽力模式下關音效（題目已遮蔽）
+            if (showSoundOffDialog) {
+                AlertDialog(
+                    onDismissRequest = { showSoundOffDialog = false },
+                    title = { Text(UiText.t(UiText.SOUND_OFF)) },
+                    text = { Text(UiText.t(UiText.SHOW_QUESTION_WHEN_MUTE)) },
+                    confirmButton = {
+                        TextButton(onClick = {
+                            state.soundEnabled = false
+                            listeningMode = false
+                            showSoundOffDialog = false
+                        }) { Text(UiText.t(UiText.CONFIRM)) }
+                    },
+                    dismissButton = {
+                        TextButton(onClick = { showSoundOffDialog = false }) {
                             Text(UiText.t(UiText.CANCEL))
                         }
                     }
@@ -591,7 +674,7 @@ private fun FlashCard(
     soundOn: Boolean,
     showReading: Boolean,
     showFlags: Boolean,
-    tagNames: List<String> = emptyList(),
+    listeningMode: Boolean,
     stats: com.llv.app.data.WordStats = com.llv.app.data.WordStats(),
     onNavigateNext: () -> Unit,
     onNavigatePrev: () -> Unit,
@@ -676,7 +759,16 @@ private fun FlashCard(
                     color = promptLang.iconColor(showFlags),
                     style = MaterialTheme.typography.titleMedium
                 )
-                WordBlock(word, promptLang, showReading = showReading)
+                if (listeningMode) {
+                    Icon(
+                        Icons.Default.Hearing,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(72.dp)
+                    )
+                } else {
+                    WordBlock(word, promptLang, showReading = showReading)
+                }
             }
             // 背面：上面放答案語言（可切換），下面放題目語言（字體適中，避免底部被裁切）
             Column(
@@ -708,30 +800,6 @@ private fun FlashCard(
                     readingStyle = MaterialTheme.typography.titleMedium,
                     blocks = 2
                 )
-                // 答案面才顯示：所屬標籤＋答題統計（題目面保持乾淨）
-                if (tagNames.isNotEmpty() || stats.total > 0) {
-                    Spacer(Modifier.height(6.dp))
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.Center
-                    ) {
-                        if (tagNames.isNotEmpty()) {
-                            Text(
-                                tagNames.joinToString(" · "),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                        if (stats.total > 0) {
-                            if (tagNames.isNotEmpty()) Spacer(Modifier.width(8.dp))
-                            Text(
-                                "😄 ${stats.correct}  😓 ${stats.wrong}",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                    }
-                }
             }
             // 提示文字：貼卡片左側；拉丁文字轉90度、CJK 直寫；有聲綠/靜音紅
             val hintText = if (soundOn) UiText.t(UiText.TAP_TO_SPEAK) else UiText.t(UiText.SILENT_MODE)
@@ -759,6 +827,17 @@ private fun FlashCard(
                     modifier = Modifier
                         .align(Alignment.CenterStart)
                         .padding(start = 8.dp)
+                )
+            }
+            // 答題統計：右上角（中間讓給單字）
+            if (revealed && stats.total > 0) {
+                Text(
+                    "😄 ${stats.correct}  😓 ${stats.wrong}",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(8.dp)
                 )
             }
         }
