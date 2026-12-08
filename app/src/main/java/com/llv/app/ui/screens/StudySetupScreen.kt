@@ -3,6 +3,7 @@ package com.llv.app.ui.screens
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -10,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
@@ -362,11 +364,13 @@ private fun TagDropdownCard(
                     modifier = Modifier.fillMaxWidth()
                 )
                 Spacer(Modifier.height(8.dp))
+                val tagScrollState = rememberScrollState()
+                Box(modifier = Modifier.fillMaxWidth()) {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
                         .heightIn(max = 220.dp)
-                        .verticalScroll(rememberScrollState())
+                        .verticalScroll(tagScrollState)
                 ) {
                     val filtered = state.tags.filter { tag ->
                         tagQuery.isBlank() || tag.names.values.any {
@@ -428,6 +432,27 @@ private fun TagDropdownCard(
                             )
                         }
                     }
+                }
+                // 自製滾動條：內容超過視口(220dp)時顯示，thumb 位置隨捲動
+                val tagMax = tagScrollState.maxValue
+                if (tagMax > 0) {
+                    val td = LocalDensity.current
+                    val vp = with(td) { 220.dp.toPx() }
+                    val th = vp * vp / (vp + tagMax)
+                    val prog = tagScrollState.value.toFloat() / tagMax
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.TopEnd)
+                            .offset(y = with(td) { ((vp - th) * prog).toDp() })
+                            .padding(end = 1.dp)
+                            .width(3.dp)
+                            .height(with(td) { th.toDp() })
+                            .background(
+                                MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f),
+                                RoundedCornerShape(2.dp)
+                            )
+                    )
+                }
                 }
             }
         }

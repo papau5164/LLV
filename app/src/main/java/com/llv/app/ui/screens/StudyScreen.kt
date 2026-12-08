@@ -250,6 +250,7 @@ fun StudyScreen(
                                 deck = wrongWords.shuffled()
                                 answeredIndices = emptySet()
                                 results = emptyList()
+                                answerLangOverride = null
                                 goTo(0)
                             },
                             modifier = Modifier.fillMaxWidth()
@@ -263,6 +264,7 @@ fun StudyScreen(
                             deck = state.pickDeck(promptLang, targetLang)
                             answeredIndices = emptySet()
                             results = emptyList()
+                            answerLangOverride = null
                             goTo(0)
                         },
                         modifier = Modifier.fillMaxWidth()
@@ -310,22 +312,8 @@ fun StudyScreen(
 
             val word = deck[index]
 
-            // 題組名稱（有選題組時顯示在進度條上方）
-            if (state.studyTags.isNotEmpty()) {
-                Text(
-                    deckTitle(state),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.primary,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(bottom = 4.dp)
-                )
-            }
-
-            // 新題目出現：重設答案語言切換＋自動讀一次題目
+            // 新題目出現：自動讀一次題目（答案語言切換於整個作答期間維持）
             LaunchedEffect(index, deck) {
-                answerLangOverride = null
                 if (state.soundEnabled) speak(promptLang, word.speechText(promptLang))
             }
 
@@ -592,12 +580,6 @@ fun StudyScreen(
             }
         }
     }
-}
-
-/** 題組標題：單選＝標籤名、多選＝N個標籤。 */
-private fun deckTitle(state: AppState): String = when {
-    state.studyTags.size == 1 -> state.tagName(state.studyTags.first())
-    else -> "${state.studyTags.size} ${UiText.t(UiText.TAGS)}"
 }
 
 @Composable
