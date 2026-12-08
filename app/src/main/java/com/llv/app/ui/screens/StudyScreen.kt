@@ -711,7 +711,8 @@ private fun FlashCard(
                 WordBlock(
                     word, answerLang, showReading,
                     mainStyle = MaterialTheme.typography.displaySmall,
-                    readingStyle = MaterialTheme.typography.titleMedium
+                    readingStyle = MaterialTheme.typography.titleMedium,
+                    blocks = 2
                 )
                 Spacer(Modifier.height(8.dp))
                 Text(
@@ -722,7 +723,8 @@ private fun FlashCard(
                 WordBlock(
                     word, promptLang, showReading,
                     mainStyle = MaterialTheme.typography.displaySmall,
-                    readingStyle = MaterialTheme.typography.titleMedium
+                    readingStyle = MaterialTheme.typography.titleMedium,
+                    blocks = 2
                 )
                 // 答案面才顯示：所屬標籤＋答題統計（題目面保持乾淨）
                 if (tagNames.isNotEmpty() || stats.total > 0) {
@@ -788,30 +790,34 @@ private fun WordBlock(
     lang: Lang,
     showReading: Boolean = true,
     mainStyle: TextStyle = MaterialTheme.typography.displayMedium,
-    readingStyle: TextStyle = MaterialTheme.typography.headlineSmall
+    readingStyle: TextStyle = MaterialTheme.typography.headlineSmall,
+    blocks: Int = 1
 ) {
     val main = word.mainText(lang)
     val reading = word.reading(lang)
     // 長單字（如西班牙文）自動縮小字級，避免觸底裁切
-    val scale = when {
-        main.length > 18 -> 0.55f
-        main.length > 12 -> 0.72f
-        else -> 1f
-    }
+    val capMain = if (blocks == 1) 24 else 16
+    val capRead = if (blocks == 1) 34 else 36
+    val mainScale = (capMain.toFloat() / maxOf(capMain, main.visualWidth())).coerceIn(0.42f, 1f)
+    val readScale = (capRead.toFloat() / maxOf(capRead, reading.visualWidth())).coerceIn(0.6f, 1f)
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Text(
             main,
-            style = mainStyle.copy(fontSize = mainStyle.fontSize * scale),
+            style = mainStyle.copy(fontSize = mainStyle.fontSize * mainScale),
             color = MaterialTheme.colorScheme.primary,
             textAlign = TextAlign.Center
         )
         if (showReading && reading.isNotBlank()) {
             Text(
                 reading,
-                style = readingStyle,
+                style = readingStyle.copy(fontSize = readingStyle.fontSize * readScale),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center
             )
         }
     }
 }
+
+/** 視覺寬度：CJK/假名/注音/全角標點算 2 字寬、拉丁/音標/拼音算 1 字寬。供自動縮放防止溢出。 */
+private fun String.visualWidth(): Int =
+    fold(0) { acc, c -> acc + if (c.code >= 0x2E80) 2 else 1 }
