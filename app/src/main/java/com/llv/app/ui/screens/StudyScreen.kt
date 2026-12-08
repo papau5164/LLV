@@ -86,6 +86,9 @@ private val AnswerCorrectFg = Color(0xFF1B5E20)
 private val AnswerWrongBg = Color(0xFFFFCDD2)
 private val AnswerWrongFg = Color(0xFFB71C1C)
 
+// 耳朵圖示的膚色（聽力模式遮罩用，接近 emoji 膚色調）
+private val EarSkinColor = Color(0xFFEDB98A)
+
 private class SessionResult(val word: Word, val correct: Boolean)
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -353,7 +356,8 @@ fun StudyScreen(
                         Icon(
                             Icons.Default.Visibility,
                             contentDescription = UiText.t(UiText.LISTENING_MODE),
-                            tint = if (listeningMode) SoundOnGreen else MaterialTheme.colorScheme.error,
+                            // 眼睛＝「看得到單字」：關聽力(看得到)綠／開聽力(遮蔽)紅
+                            tint = if (listeningMode) MaterialTheme.colorScheme.error else SoundOnGreen,
                             modifier = Modifier.size(20.dp)
                         )
                     }
@@ -763,7 +767,7 @@ private fun FlashCard(
                     Icon(
                         Icons.Default.Hearing,
                         contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
+                        tint = EarSkinColor,
                         modifier = Modifier.size(72.dp)
                     )
                 } else {
@@ -777,29 +781,41 @@ private fun FlashCard(
                     .padding(12.dp)
                     .graphicsLayer { alpha = if (revealed) 1f else 0f }
             ) {
-                Text(
-                    answerLang.icon(showFlags),
-                    color = answerLang.iconColor(showFlags),
-                    style = MaterialTheme.typography.titleMedium
-                )
-                WordBlock(
-                    word, answerLang, showReading,
-                    mainStyle = MaterialTheme.typography.displaySmall,
-                    readingStyle = MaterialTheme.typography.titleMedium,
-                    blocks = 2
-                )
-                Spacer(Modifier.height(8.dp))
-                Text(
-                    promptLang.icon(showFlags),
-                    color = promptLang.iconColor(showFlags),
-                    style = MaterialTheme.typography.titleMedium
-                )
-                WordBlock(
-                    word, promptLang, showReading,
-                    mainStyle = MaterialTheme.typography.displaySmall,
-                    readingStyle = MaterialTheme.typography.titleMedium,
-                    blocks = 2
-                )
+                if (listeningMode) {
+                    // 聽力模式：答案也遮蔽，只顯示膚色耳朵圖示
+                    Icon(
+                        Icons.Default.Hearing,
+                        contentDescription = null,
+                        tint = EarSkinColor,
+                        modifier = Modifier
+                            .padding(vertical = 16.dp)
+                            .size(96.dp)
+                    )
+                } else {
+                    Text(
+                        answerLang.icon(showFlags),
+                        color = answerLang.iconColor(showFlags),
+                        style = MaterialTheme.typography.titleMedium
+                    )
+                    WordBlock(
+                        word, answerLang, showReading,
+                        mainStyle = MaterialTheme.typography.displaySmall,
+                        readingStyle = MaterialTheme.typography.titleMedium,
+                        blocks = 2
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    Text(
+                        promptLang.icon(showFlags),
+                        color = promptLang.iconColor(showFlags),
+                        style = MaterialTheme.typography.titleMedium
+                    )
+                    WordBlock(
+                        word, promptLang, showReading,
+                        mainStyle = MaterialTheme.typography.displaySmall,
+                        readingStyle = MaterialTheme.typography.titleMedium,
+                        blocks = 2
+                    )
+                }
             }
             // 提示文字：貼卡片左側；拉丁文字轉90度、CJK 直寫；有聲綠/靜音紅
             val hintText = if (soundOn) UiText.t(UiText.TAP_TO_SPEAK) else UiText.t(UiText.SILENT_MODE)
