@@ -1,7 +1,7 @@
 package com.llv.app.ui.screens
 
 import android.speech.tts.TextToSpeech
-import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -50,15 +51,22 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.key
+import kotlinx.coroutines.launch
+import kotlin.math.abs
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -98,7 +106,40 @@ fun StudyScreen(
     var index by remember { mutableIntStateOf(0) }
     var revealed by remember { mutableStateOf(false) }
     var results by remember { mutableStateOf(listOf<SessionResult>()) }
-    val finished = index >= deck.size
+    // 本輪已作答的卡片索引（跳題不計入；全部作答完才結束＝Q1=A）
+    var answeredIndices by remember { mutableStateOf(setOf<Int>()) }
+    val finished = deck.isNotEmpty() && answeredIndices.size >= deck.size
+
+    // 導航：同步設定 revealed＝新卡是否已作答（已作答直接顯示答案面、唯讀）
+    fun goTo(newIndex: Int) {
+        revealed = newIndex in answeredIndices
+        index = newIndex
+    }
+
+    // 從 from 往後（環繞）找第一張未作答的卡
+    fun nextUnanswered(from: Int, answered: Set<Int>): Int? {
+        val n = deck.size
+        for (i in 0 until n) {
+            val idx = (from + i) % n
+            if (idx !in answered) return idx
+        }
+        return null
+    }
+
+    // 作答：記錄統計→標記已答→自動跳下一張未作答（全部answered則結束）
+    fun answerCurrent(correct: Boolean) {
+        if (index in answeredIndices) return
+        val w = deck[index]
+        state.recordAnswer(w.id, correct)
+        results = results + SessionResult(w, correct)
+        val newAnswered = answeredIndices + index
+        answeredIndices = newAnswered
+        if (newAnswered.size >= deck.size) {
+            revealed = false // 全部作答完→結束畫面
+            return
+        }
+        nextUnanswered(index + 1, newAnswered)?.let { goTo(it) }
+    }
 
     // 答案面語言切換：僅當下單字有效（換下一字即重設），不影響 App 語系
     var answerLangOverride by remember { mutableStateOf<Lang?>(null) }
@@ -210,9 +251,9 @@ fun StudyScreen(
                         Button(
                             onClick = {
                                 deck = wrongWords.shuffled()
-                                index = 0
-                                revealed = false
+                                answeredIndices = emptySet()
                                 results = emptyList()
+                                goTo(0)
                             },
                             modifier = Modifier.fillMaxWidth()
                         ) {
@@ -223,9 +264,9 @@ fun StudyScreen(
                     OutlinedButton(
                         onClick = {
                             deck = state.pickDeck(promptLang, targetLang)
-                            index = 0
-                            revealed = false
+                            answeredIndices = emptySet()
                             results = emptyList()
+                            goTo(0)
                         },
                         modifier = Modifier.fillMaxWidth()
                     ) {
@@ -371,23 +412,38 @@ fun StudyScreen(
             }
             Spacer(Modifier.height(16.dp))
 
-            FlashCard(
-                word = word,
-                promptLang = promptLang,
-                answerLang = answerLang,
-                revealed = revealed,
-                soundOn = state.soundEnabled,
-                showReading = state.showReading,
-                showFlags = state.effectiveShowFlags,
-                tagNames = state.tagNamesOf(word),
-                stats = state.statsOf(word.id)
-            ) {
-                // 點擊卡片：答案面＝答案（答案語言）＋題目（題目語言）都朗讀；題目面＝唸題目
-                if (revealed) {
-                    speak(answerLang, word.speechText(answerLang))
-                    speak(promptLang, word.speechText(promptLang), TextToSpeech.QUEUE_ADD)
-                } else {
-                    speak(promptLang, word.speechText(promptLang))
+            key(word.id) {
+                FlashCard(
+                    word = word,
+                    promptLang = promptLang,
+                    answerLang = answerLang,
+                    revealed = revealed,
+                    soundOn = state.soundEnabled,
+                    showReading = state.showReading,
+                    showFlags = state.effectiveShowFlags,
+                    tagNames = state.tagNamesOf(word),
+                    stats = state.statsOf(word.id),
+                    onNavigateNext = {
+                        if (index < deck.size - 1) {
+                            goTo(index + 1)
+                        } else {
+                            // 最後一題：左滑→回滾至前方最近一張未作答的題
+                            (index - 1 downTo 0).firstOrNull { it !in answeredIndices }
+                                ?.let { goTo(it) }
+                        }
+                    },
+                    onNavigatePrev = {
+                        if (index > 0) goTo(index - 1)
+                    },
+                    onRevealChange = { revealed = it }
+                ) {
+                    // 點擊卡片：答案面＝答案（答案語言）＋題目（題目語言）都朗讀；題目面＝唸題目
+                    if (revealed) {
+                        speak(answerLang, word.speechText(answerLang))
+                        speak(promptLang, word.speechText(promptLang), TextToSpeech.QUEUE_ADD)
+                    } else {
+                        speak(promptLang, word.speechText(promptLang))
+                    }
                 }
             }
 
@@ -497,49 +553,44 @@ fun StudyScreen(
             }
 
             Spacer(Modifier.height(if (revealed) 12.dp else 24.dp))
-            if (!revealed) {
-                Button(
-                    onClick = { revealed = true },
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text(UiText.t(UiText.SHOW_ANSWER))
-                }
-            } else {
-                Row(modifier = Modifier.fillMaxWidth()) {
+            when {
+                !revealed -> {
                     Button(
-                        onClick = {
-                            state.recordAnswer(word.id, true)
-                            results = results + SessionResult(word, true)
-                            revealed = false
-                            index++
-                        },
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = AnswerCorrectBg,
-                            contentColor = AnswerCorrectFg
-                        ),
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(56.dp)
+                        onClick = { revealed = true },
+                        modifier = Modifier.fillMaxWidth()
                     ) {
-                        Text(UiText.t(UiText.ANSWER_CORRECT))
+                        Text(UiText.t(UiText.SHOW_ANSWER))
                     }
-                    Spacer(Modifier.width(12.dp))
-                    Button(
-                        onClick = {
-                            state.recordAnswer(word.id, false)
-                            results = results + SessionResult(word, false)
-                            revealed = false
-                            index++
-                        },
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = AnswerWrongBg,
-                            contentColor = AnswerWrongFg
-                        ),
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(56.dp)
-                    ) {
-                        Text(UiText.t(UiText.ANSWER_WRONG))
+                }
+                // 已作答（Q2=A）：顯示答案面唯讀，不提供重複作答
+                index in answeredIndices -> { /* 無按鈕 */ }
+                else -> {
+                    Row(modifier = Modifier.fillMaxWidth()) {
+                        Button(
+                            onClick = { answerCurrent(true) },
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = AnswerCorrectBg,
+                                contentColor = AnswerCorrectFg
+                            ),
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(56.dp)
+                        ) {
+                            Text(UiText.t(UiText.ANSWER_CORRECT))
+                        }
+                        Spacer(Modifier.width(12.dp))
+                        Button(
+                            onClick = { answerCurrent(false) },
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = AnswerWrongBg,
+                                contentColor = AnswerWrongFg
+                            ),
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(56.dp)
+                        ) {
+                            Text(UiText.t(UiText.ANSWER_WRONG))
+                        }
                     }
                 }
             }
@@ -564,10 +615,37 @@ private fun FlashCard(
     showFlags: Boolean,
     tagNames: List<String> = emptyList(),
     stats: com.llv.app.data.WordStats = com.llv.app.data.WordStats(),
+    onNavigateNext: () -> Unit,
+    onNavigatePrev: () -> Unit,
+    onRevealChange: (Boolean) -> Unit,
     onClick: () -> Unit
 ) {
-    val rotation by animateFloatAsState(if (revealed) 180f else 0f, label = "flip")
-    val frontVisible = rotation <= 90f
+    // 翻轉角：0＝題目面、180＝答案面。換卡由外層 key(word.id) 重建→
+    // Animatable 直接初始於正確面、不從舊角度動畫（修正「下一題瞬間閃過答案」）
+    val rotation = remember { Animatable(if (revealed) 180f else 0f) }
+    // 垂直拖曳偷看：即時角度（null＝未拖曳）；拖曳中優先於 rotation.value
+    var dragRotation by remember { mutableStateOf<Float?>(null) }
+    var isPeeking by remember { mutableStateOf(false) }
+    // 水平拖曳輪盤回饋：整體卡片即時水平位移
+    var dragOffsetX by remember { mutableFloatStateOf(0f) }
+    // 拖曳放開動畫期間抑制 LaunchedEffect(revealed) 搶動畫
+    var dragResolving by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+    val dens = LocalDensity.current
+    val peekScale = with(dens) { 360f / 280.dp.toPx() } // 拖曳半張卡高(140dp)≈180°
+    val navThreshold = with(dens) { 56.dp.toPx() }
+    val maxOffset = with(dens) { 72.dp.toPx() }
+
+    // 外部改變 revealed（看答案／導航／作答）→ 動畫翻轉；拖曳中或放開動畫期間跳過
+    LaunchedEffect(revealed) {
+        if (!dragResolving && !isPeeking) {
+            rotation.animateTo(if (revealed) 180f else 0f)
+        }
+    }
+
+    val displayRotation = dragRotation ?: rotation.value
+    val frontVisible = displayRotation <= 90f
+
     Card(
         onClick = onClick,
         colors = CardDefaults.cardColors(
@@ -580,6 +658,87 @@ private fun FlashCard(
         modifier = Modifier
             .fillMaxWidth()
             .height(280.dp)
+            .pointerInput(Unit) {
+                var totalX = 0f
+                var totalY = 0f
+                var axis = 0 // 0＝未判定 1＝水平 2＝垂直
+                var startRot = 0f
+                detectDragGestures(
+                    onDragStart = {
+                        totalX = 0f
+                        totalY = 0f
+                        axis = 0
+                        startRot = rotation.value
+                        dragOffsetX = 0f
+                    },
+                    onDrag = { change, dragAmount ->
+                        totalX += dragAmount.x
+                        totalY += dragAmount.y
+                        if (axis == 0 && (abs(totalX) > 12f || abs(totalY) > 12f)) {
+                            axis = if (abs(totalX) >= abs(totalY)) 1 else 2
+                        }
+                        when (axis) {
+                            // 垂直：偷看翻轉（上滑＝掀開看答案、下滑＝蓋回）
+                            2 -> {
+                                isPeeking = true
+                                change.consume()
+                                dragRotation =
+                                    (startRot - totalY * peekScale).coerceIn(0f, 180f)
+                            }
+                            // 水平：輪盤位移回饋（放開時決定翻頁）
+                            1 -> {
+                                change.consume()
+                                dragOffsetX =
+                                    (totalX * 0.4f).coerceIn(-maxOffset, maxOffset)
+                            }
+                            else -> Unit
+                        }
+                    },
+                    onDragEnd = {
+                        val endedAxis = axis
+                        isPeeking = false
+                        when (endedAxis) {
+                            // 垂直：摶開超過一半→顯示答案；否則蓋回
+                            2 -> {
+                                val endRot = dragRotation ?: rotation.value
+                                val target = if (endRot > 90f) 180f else 0f
+                                dragResolving = true
+                                scope.launch {
+                                    rotation.snapTo(endRot)
+                                    dragRotation = null
+                                    rotation.animateTo(target)
+                                    dragResolving = false
+                                }
+                                onRevealChange(target == 180f)
+                            }
+                            // 水平：依位移判定前/下一題
+                            1 -> {
+                                dragOffsetX = 0f
+                                when {
+                                    totalX < -navThreshold -> onNavigateNext()
+                                    totalX > navThreshold -> onNavigatePrev()
+                                }
+                            }
+                            else -> {
+                                dragRotation = null
+                                dragOffsetX = 0f
+                            }
+                        }
+                        totalX = 0f
+                        totalY = 0f
+                        axis = 0
+                    },
+                    onDragCancel = {
+                        isPeeking = false
+                        dragRotation = null
+                        dragOffsetX = 0f
+                        totalX = 0f
+                        totalY = 0f
+                        axis = 0
+                    }
+                )
+            }
+            .graphicsLayer { translationX = dragOffsetX }
     ) {
         Box(
             modifier = Modifier.fillMaxSize(),
@@ -591,7 +750,7 @@ private fun FlashCard(
                 modifier = Modifier
                     .padding(16.dp)
                     .graphicsLayer {
-                        rotationY = rotation
+                        rotationX = displayRotation
                         cameraDistance = 16f * density
                         alpha = if (frontVisible) 1f else 0f
                     }
@@ -609,7 +768,7 @@ private fun FlashCard(
                 modifier = Modifier
                     .padding(12.dp)
                     .graphicsLayer {
-                        rotationY = rotation - 180f
+                        rotationX = displayRotation - 180f
                         cameraDistance = 16f * density
                         alpha = if (frontVisible) 0f else 1f
                     }
