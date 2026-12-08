@@ -10,6 +10,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.toMutableStateList
 import androidx.compose.ui.platform.LocalContext
 import com.llv.app.data.Lang
+import com.llv.app.data.SeedTags
+import com.llv.app.data.SeedWords
 import com.llv.app.data.Tag
 import com.llv.app.data.TagRepository
 import com.llv.app.data.Word
@@ -20,14 +22,24 @@ import com.llv.app.data.StatsRepository
 /** Holds the vocabulary list in memory; every mutation is persisted to JSON. */
 class AppState(context: Context) {
     private val repo = WordRepository(context)
+    private val tagRepo = TagRepository(context)
+    private val statsRepo = StatsRepository(context)
+
+    init {
+        // v4 一次性全重置：清空舊單字/標籤/統計（含用戶自建內容），種入新種子資料（323 筆、5 標籤）
+        if (repo.needsSeedReset()) {
+            repo.save(SeedWords.list())
+            tagRepo.save(SeedTags.builtIn())
+            statsRepo.save(emptyMap())
+        }
+    }
+
     val words = repo.load().toMutableStateList()
 
     // ---- 標籤（題組）----
-    private val tagRepo = TagRepository(context)
     val tags = tagRepo.load().toMutableStateList()
 
     // ---- 答題統計（正確/錯誤次數＋最後學習時間）----
-    private val statsRepo = StatsRepository(context)
     private val _stats = mutableStateOf(statsRepo.load())
     val stats: Map<Long, WordStats> get() = _stats.value
 
@@ -59,7 +71,7 @@ class AppState(context: Context) {
         }
     }
 
-    /** 題組選擇（多選；空集合＝全部單字）。僅記憶體狀態，不持久化。 */
+    /** 題組選擇（多選；空集合＝0 個單字，需至少選一個標籤）。僅記憶體狀態，不持久化。 */
     var studyTags: Set<Long> by mutableStateOf(emptySet())
 
     /** 必定加入從未測驗過的單字（不受常錯字/熟悉字過濾影響）。預設勾選。 */
@@ -232,7 +244,7 @@ class AppState(context: Context) {
         }
     }
 
-    /** 新單字 id：避開種子區（1001~1100）與舊種子區（1~40），從 10001 起。 */
+    /** 新單字 id：避開種子區（2~324）與舊種子區，從 10001 起。 */
     fun nextId(): Long = maxOf(words.maxOfOrNull { it.id } ?: 0L, 10_000L) + 1L
 }
 

@@ -4,7 +4,7 @@ import android.content.Context
 import org.json.JSONArray
 import org.json.JSONObject
 
-/** 標籤目錄持久化（tags.json）。首次啟動自動種入內建標籤（旅遊）。 */
+/** 標籤目錄持久化（tags.json）。首次啟動自動種入內建標籤（五大類別：數字/時間/顏色/日常/旅遊）。 */
 class TagRepository(context: Context) {
 
     private val file = context.filesDir.resolve("tags.json")

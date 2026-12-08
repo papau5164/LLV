@@ -6,12 +6,20 @@ import org.json.JSONObject
 
 /**
  * JSON 檔案持久化（內部儲存）。
- * v3 格式：{ "version": 3, "words": [ { "id": 1001, "forms": { "en": {"text":..,"reading":..}, ... }, "tags": [1] } ] }
- * v2（無 tags）／v1（每語言一直列欄位）會自動升級；升級時移除舊 40 種子單字（id 1~40）並種入旅遊 100 單。
+ * v4 格式：{ "version": 4, "words": [ { "id": 2, "forms": { "en": {"text":..,"reading":..}, ... }, "tags": [1] } ] }
+ * 舊版（v1~v3）由 AppState 於啟動時一次性全重置（清空舊單字/標籤/統計，種入新種子資料）。
  */
 class WordRepository(context: Context) {
 
     private val file = context.filesDir.resolve("words.json")
+
+    /** 是否需要 v4 全重置：既有檔案版本 < 4（或無法解析，如 v1 陣列格式）。 */
+    fun needsSeedReset(): Boolean {
+        if (!file.exists()) return false
+        return runCatching {
+            JSONObject(file.readText()).optInt("version", 1) < 4
+        }.getOrDefault(true)
+    }
 
     fun load(): MutableList<Word> {
         if (!file.exists()) {
@@ -20,34 +28,21 @@ class WordRepository(context: Context) {
             return seeded
         }
         val raw = file.readText()
-        val parsed = runCatching {
-            if (raw.trimStart().startsWith("[")) parseLegacy(raw) to 1 else parseV3(raw)
-        }.getOrElse { SeedWords.list().toMutableList() to 3 }
-        val words = parsed.first
-        val version = parsed.second
-
-        var changed = false
-        if (version < 3) {
-            // 一次性升級：移除舊種子單字（id 1~40）、種入新旅遊種子（id 1001~1100）
-            val before = words.size
-            words.removeAll { it.id in 1L..40L }
-            if (words.size != before) changed = true
-            val existingIds = words.map { it.id }.toSet()
-            SeedWords.list().filter { it.id !in existingIds }.forEach { words.add(it) }
-            changed = true
-        }
+        val version = runCatching { JSONObject(raw).optInt("version", 1) }.getOrDefault(1)
+        // v<4 或解析失敗：退回種子資料（正常情況下 AppState 已先做全重置）
+        val words = if (version < 4) SeedWords.list().toMutableList()
+        else runCatching { parse(raw) }.getOrElse { SeedWords.list().toMutableList() }
+        var changed = version < 4
         // 遷移：內建單字（同 id）缺語言/讀音時從 SeedWords 補上（用戶自建單字不動）
         if (migrateFromSeed(words)) changed = true
         if (changed) save(words)
         return words
     }
 
-    /** v3 格式解析（相容 v2：無 tags 欄位時補空集合）。回傳 (單字列表, 檔案版本)。 */
-    private fun parseV3(raw: String): Pair<MutableList<Word>, Int> {
+    private fun parse(raw: String): MutableList<Word> {
         val root = JSONObject(raw)
-        val version = root.optInt("version", 2)
         val arr = root.getJSONArray("words")
-        val words = MutableList(arr.length()) { i ->
+        return MutableList(arr.length()) { i ->
             val o = arr.getJSONObject(i)
             val formsObj = o.optJSONObject("forms") ?: JSONObject()
             val forms = HashMap<Lang, WordForm>()
@@ -62,25 +57,6 @@ class WordRepository(context: Context) {
                 ?.let { a -> (0 until a.length()).map { a.getLong(it) }.toSet() }
                 ?: emptySet()
             Word(id = o.getLong("id"), forms = forms, tags = tags)
-        }
-        return words to version
-    }
-
-    /** v1 舊格式（每語言一直列欄位）→ 轉成 forms map。 */
-    private fun parseLegacy(raw: String): MutableList<Word> {
-        val arr = JSONArray(raw)
-        return MutableList(arr.length()) { i ->
-            val o = arr.getJSONObject(i)
-            val forms = HashMap<Lang, WordForm>()
-            o.optString("en", "").ifBlank { null }
-                ?.let { forms[Lang.EN] = WordForm(it, o.optString("phonetic", "")) }
-            o.optString("ja", "").ifBlank { null }
-                ?.let { forms[Lang.JA] = WordForm(it, o.optString("jaKana", "")) }
-            o.optString("zh", "").ifBlank { null }
-                ?.let { forms[Lang.ZH] = WordForm(it, o.optString("zhBopomofo", "")) }
-            o.optString("zhHans", "").ifBlank { null }
-                ?.let { forms[Lang.ZH_HANS] = WordForm(it, o.optString("zhPinyin", "")) }
-            Word(id = o.getLong("id"), forms = forms)
         }
     }
 
@@ -135,7 +111,7 @@ class WordRepository(context: Context) {
         }
         file.writeText(
             JSONObject()
-                .put("version", 3)
+                .put("version", 4)
                 .put("words", arr)
                 .toString()
         )

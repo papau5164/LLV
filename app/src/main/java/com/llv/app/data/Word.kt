@@ -45,9 +45,6 @@ data class Tag(
             ?: ""
 }
 
-/** 內建標籤 id（SeedTags 與種子單字共用）。 */
-const val TRAVEL_TAG_ID = 1L
-
 /** 單一單字的答題統計（正確/錯誤/錯後又對次數＋最後學習時間）。 */
 data class WordStats(
     val correct: Int = 0,
