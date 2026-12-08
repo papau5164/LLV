@@ -6,18 +6,18 @@ import org.json.JSONObject
 
 /**
  * JSON 檔案持久化（內部儲存）。
- * v4 格式：{ "version": 4, "words": [ { "id": 2, "forms": { "en": {"text":..,"reading":..}, ... }, "tags": [1] } ] }
- * 舊版（v1~v3）由 AppState 於啟動時一次性全重置（清空舊單字/標籤/統計，種入新種子資料）。
+ * v5 格式：{ "version": 5, "words": [ { "id": 2, "forms": { "en": {"text":..,"reading":..}, ... }, "tags": [1] } ] }
+ * 舊版（v1~v4）由 AppState 於啟動時一次性全重置（清空舊單字/標籤/統計，種入新種子資料）。
  */
 class WordRepository(context: Context) {
 
     private val file = context.filesDir.resolve("words.json")
 
-    /** 是否需要 v4 全重置：既有檔案版本 < 4（或無法解析，如 v1 陣列格式）。 */
+    /** 是否需要 v5 全重置：既有檔案版本 < 5（或無法解析）。 */
     fun needsSeedReset(): Boolean {
         if (!file.exists()) return false
         return runCatching {
-            JSONObject(file.readText()).optInt("version", 1) < 4
+            JSONObject(file.readText()).optInt("version", 1) < 5
         }.getOrDefault(true)
     }
 
@@ -30,9 +30,9 @@ class WordRepository(context: Context) {
         val raw = file.readText()
         val version = runCatching { JSONObject(raw).optInt("version", 1) }.getOrDefault(1)
         // v<4 或解析失敗：退回種子資料（正常情況下 AppState 已先做全重置）
-        val words = if (version < 4) SeedWords.list().toMutableList()
+        val words = if (version < 5) SeedWords.list().toMutableList()
         else runCatching { parse(raw) }.getOrElse { SeedWords.list().toMutableList() }
-        var changed = version < 4
+        var changed = version < 5
         // 遷移：內建單字（同 id）缺語言/讀音時從 SeedWords 補上（用戶自建單字不動）
         if (migrateFromSeed(words)) changed = true
         if (changed) save(words)
@@ -111,7 +111,7 @@ class WordRepository(context: Context) {
         }
         file.writeText(
             JSONObject()
-                .put("version", 4)
+                .put("version", 5)
                 .put("words", arr)
                 .toString()
         )

@@ -781,41 +781,29 @@ private fun FlashCard(
                     .padding(12.dp)
                     .graphicsLayer { alpha = if (revealed) 1f else 0f }
             ) {
-                if (listeningMode) {
-                    // 聽力模式：答案也遮蔽，只顯示膚色耳朵圖示
-                    Icon(
-                        Icons.Default.Hearing,
-                        contentDescription = null,
-                        tint = EarSkinColor,
-                        modifier = Modifier
-                            .padding(vertical = 16.dp)
-                            .size(96.dp)
-                    )
-                } else {
-                    Text(
-                        answerLang.icon(showFlags),
-                        color = answerLang.iconColor(showFlags),
-                        style = MaterialTheme.typography.titleMedium
-                    )
-                    WordBlock(
-                        word, answerLang, showReading,
-                        mainStyle = MaterialTheme.typography.displaySmall,
-                        readingStyle = MaterialTheme.typography.titleMedium,
-                        blocks = 2
-                    )
-                    Spacer(Modifier.height(8.dp))
-                    Text(
-                        promptLang.icon(showFlags),
-                        color = promptLang.iconColor(showFlags),
-                        style = MaterialTheme.typography.titleMedium
-                    )
-                    WordBlock(
-                        word, promptLang, showReading,
-                        mainStyle = MaterialTheme.typography.displaySmall,
-                        readingStyle = MaterialTheme.typography.titleMedium,
-                        blocks = 2
-                    )
-                }
+                Text(
+                    answerLang.icon(showFlags),
+                    color = answerLang.iconColor(showFlags),
+                    style = MaterialTheme.typography.titleMedium
+                )
+                WordBlock(
+                    word, answerLang, showReading,
+                    mainStyle = MaterialTheme.typography.displaySmall,
+                    readingStyle = MaterialTheme.typography.titleMedium,
+                    blocks = 2
+                )
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    promptLang.icon(showFlags),
+                    color = promptLang.iconColor(showFlags),
+                    style = MaterialTheme.typography.titleMedium
+                )
+                WordBlock(
+                    word, promptLang, showReading,
+                    mainStyle = MaterialTheme.typography.displaySmall,
+                    readingStyle = MaterialTheme.typography.titleMedium,
+                    blocks = 2
+                )
             }
             // 提示文字：貼卡片左側；拉丁文字轉90度、CJK 直寫；有聲綠/靜音紅
             val hintText = if (soundOn) UiText.t(UiText.TAP_TO_SPEAK) else UiText.t(UiText.SILENT_MODE)
