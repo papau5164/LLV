@@ -9,6 +9,7 @@ captures/
 .externalNativeBuild/
 .cxx/
 *.apk
+*.ipa
 *.aab
 
 # 簽章金鑰（機密，永不提交）
