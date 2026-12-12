@@ -41,7 +41,7 @@ fun EditScreen(
     wordId: Long,
     onBack: () -> Unit
 ) {
-    val existing = state.words.find { it.id == wordId }
+    val existing = state.wordById(wordId)
     val isNew = existing == null
 
     // 動態欄位：每個語言自動產生一組「單字＋讀音」（由 Lang 中繼資料驅動，新增語言不必改這裡）
@@ -119,6 +119,15 @@ fun EditScreen(
                     }
                 }
                 Spacer(Modifier.height(12.dp))
+            }
+            // 沒有標籤的單字不會進題庫：提醒（不阻擋儲存）
+            if (tagSel.value.isEmpty()) {
+                Text(
+                    UiText.t(UiText.UNTAGGED_WARNING),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error,
+                    modifier = Modifier.padding(start = 4.dp)
+                )
             }
 
             Spacer(Modifier.height(12.dp))

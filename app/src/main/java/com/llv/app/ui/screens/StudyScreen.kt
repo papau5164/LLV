@@ -1,5 +1,6 @@
 package com.llv.app.ui.screens
 
+import android.content.Intent
 import android.speech.tts.TextToSpeech
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -48,13 +49,13 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.key
 import kotlin.math.abs
@@ -70,13 +71,14 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.llv.app.data.Lang
 import com.llv.app.data.Script
+import com.llv.app.data.QuizSession
 import com.llv.app.data.Word
+import com.llv.app.data.WordStats
 import com.llv.app.ui.AppState
 import com.llv.app.ui.SoundOnGreen
 import com.llv.app.ui.UiText
 import com.llv.app.ui.icon
 import com.llv.app.ui.iconColor
-import java.util.Locale
 
 /** 答對按鈕：淡綠底色＋深綠字。 */
 private val AnswerCorrectBg = Color(0xFFC8E6C9)
@@ -89,110 +91,55 @@ private val AnswerWrongFg = Color(0xFFB71C1C)
 // 耳朵圖示的膚色（聽力模式遮罩用，接近 emoji 膚色調）
 private val EarSkinColor = Color(0xFFEDB98A)
 
-private class SessionResult(val word: Word, val correct: Boolean)
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun StudyScreen(
     state: AppState,
-    promptLang: Lang,
-    targetLang: Lang,
     onBack: () -> Unit,
     onReselect: () -> Unit
 ) {
-    // 牌堆：設定頁篩選後的題庫隨機取 N 個（含題組∩語言完整∩常錯字）
-    var deck by remember(promptLang, targetLang, state.studyTags) {
-        mutableStateOf(state.pickDeck(promptLang, targetLang))
+    // 測驗狀態存在 ViewModel（旋轉螢幕、App 被回收後都能還原）
+    val q = state.session
+    if (q == null) {
+        LaunchedEffect(Unit) { onBack() }
+        return
     }
-    var index by remember { mutableIntStateOf(0) }
-    var revealed by remember { mutableStateOf(false) }
-    var results by remember { mutableStateOf(listOf<SessionResult>()) }
-    // 本輪已作答的卡片索引（跳題不計入；全部作答完才結束＝Q1=A）
-    var answeredIndices by remember { mutableStateOf(setOf<Int>()) }
-    val finished = deck.isNotEmpty() && answeredIndices.size >= deck.size
+    val promptLang = q.prompt
+    val targetLang = q.target
+    val deck = q.deck
+    val index = q.index
+    val revealed = q.revealed
+    val finished = q.finished
+    val answerLang = q.answerLang
 
-    // 導航：同步設定 revealed＝新卡是否已作答（已作答直接顯示答案面、唯讀）
-    fun goTo(newIndex: Int) {
-        revealed = newIndex in answeredIndices
-        index = newIndex
-    }
-
-    // 從 from 往後（環繞）找第一張未作答的卡
-    fun nextUnanswered(from: Int, answered: Set<Int>): Int? {
-        val n = deck.size
-        for (i in 0 until n) {
-            val idx = (from + i) % n
-            if (idx !in answered) return idx
-        }
-        return null
+    // 一律以 ViewModel 內最新的 session 為準（避免 callback 抓到舊快照）
+    fun update(f: (QuizSession) -> QuizSession) {
+        state.session?.let { state.updateSession(f(it)) }
     }
 
-    // 作答：記錄統計→標記已答→自動跳下一張未作答（全部answered則結束）
+    // 作答：記錄統計（依方向）→ 標記已答 → 自動跳下一張未作答
     fun answerCurrent(correct: Boolean) {
-        if (index in answeredIndices) return
-        val w = deck[index]
-        state.recordAnswer(w.id, correct)
-        results = results + SessionResult(w, correct)
-        val newAnswered = answeredIndices + index
-        answeredIndices = newAnswered
-        if (newAnswered.size >= deck.size) {
-            revealed = false // 全部作答完→結束畫面
-            return
-        }
-        nextUnanswered(index + 1, newAnswered)?.let { goTo(it) }
+        val cur = state.session ?: return
+        val id = cur.currentId ?: return
+        if (cur.currentAnswered) return
+        state.recordAnswer(id, cur.prompt, cur.target, correct)
+        state.updateSession(cur.answer(correct))
     }
 
-    // 答案面語言切換：僅當下單字有效（換下一字即重設），不影響 App 語系
-    var answerLangOverride by remember { mutableStateOf<Lang?>(null) }
-    val answerLang = answerLangOverride ?: targetLang
     // 清除測驗紀錄確認對話框
-    var showClearDialog by remember { mutableStateOf(false) }
+    var showClearDialog by rememberSaveable { mutableStateOf(false) }
     // 聽力模式（遮蔽題目、測驗聽力）＋兩個連動確認對話框
-    var listeningMode by remember { mutableStateOf(false) }
-    var showListeningDialog by remember { mutableStateOf(false) } // 開聽力但音效關→確認啟用音效
-    var showSoundOffDialog by remember { mutableStateOf(false) }  // 聽力中關音效→確認顯示題目
+    var listeningMode by rememberSaveable { mutableStateOf(false) }
+    var showListeningDialog by rememberSaveable { mutableStateOf(false) } // 開聽力但音效關→確認啟用音效
+    var showSoundOffDialog by rememberSaveable { mutableStateOf(false) }  // 聽力中關音效→確認顯示題目
 
-    // 語音合成（TTS）：每次發音前先切換該語言的 locale
+    // 語音：共用 ViewModel 內的單一 TTS
+    fun speak(lang: Lang, text: String, flush: Boolean = true) {
+        if (state.soundEnabled) state.speaker.speak(lang, text, flush)
+    }
+    // 已自動朗讀過的畫面（旋轉螢幕重建時不重念）
+    var spokenFor by rememberSaveable { mutableStateOf("") }
     val context = LocalContext.current
-    var tts by remember { mutableStateOf<TextToSpeech?>(null) }
-    var pendingSpeak by remember { mutableStateOf<Pair<Lang, String>?>(null) }
-    DisposableEffect(promptLang) {
-        var t: TextToSpeech? = null
-        t = TextToSpeech(context) { status ->
-            val inst = t
-            if (inst != null && status == TextToSpeech.SUCCESS) {
-                val result = inst.setLanguage(promptLang.ttsLocale)
-                // 裝置缺少該語言語音時 fallback 到英文
-                if (result == TextToSpeech.LANG_MISSING_DATA || result == TextToSpeech.LANG_NOT_SUPPORTED) {
-                    inst.setLanguage(Locale.US)
-                }
-                tts = inst
-            }
-        }
-        onDispose { t.shutdown() }
-    }
-
-    fun speak(lang: Lang, text: String, queueMode: Int = TextToSpeech.QUEUE_FLUSH) {
-        if (!state.soundEnabled) return
-        val t = tts
-        if (t != null) {
-            t.setLanguage(lang.ttsLocale)
-            t.speak(text, queueMode, null, "llv")
-        } else {
-            // TTS 還在初始化，先記下來，初始化完成后再讀
-            pendingSpeak = lang to text
-        }
-    }
-
-    LaunchedEffect(tts) {
-        val t = tts
-        val p = pendingSpeak
-        if (t != null && p != null) {
-            t.setLanguage(p.first.ttsLocale)
-            t.speak(p.second, TextToSpeech.QUEUE_FLUSH, null, "llv")
-            pendingSpeak = null
-        }
-    }
 
     Scaffold(
         topBar = {
@@ -236,8 +183,8 @@ fun StudyScreen(
             }
 
             if (finished) {
-                val correctCount = results.count { it.correct }
-                val wrongWords = results.filter { !it.correct }.map { it.word }
+                val correctCount = q.correctCount
+                val wrongWords = q.wrongIds.mapNotNull { state.wordById(it) }
                 Column(
                     modifier = Modifier.fillMaxSize(),
                     horizontalAlignment = Alignment.CenterHorizontally
@@ -246,7 +193,7 @@ fun StudyScreen(
                     Text(UiText.t(UiText.FINISHED), style = MaterialTheme.typography.headlineMedium)
                     Spacer(Modifier.height(8.dp))
                     Text(
-                        UiText.t(UiText.SCORE, correctCount, results.size),
+                        UiText.t(UiText.SCORE, correctCount, q.results.size),
                         style = MaterialTheme.typography.titleLarge
                     )
                     Spacer(Modifier.height(24.dp))
@@ -254,13 +201,7 @@ fun StudyScreen(
                     // 按鈕固定不隨列表滑動
                     if (wrongWords.isNotEmpty()) {
                         Button(
-                            onClick = {
-                                deck = wrongWords.shuffled()
-                                answeredIndices = emptySet()
-                                results = emptyList()
-                                answerLangOverride = null
-                                goTo(0)
-                            },
+                            onClick = { update { it.withDeck(q.wrongIds.shuffled()) } },
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Text(UiText.t(UiText.PRACTICE_WRONG))
@@ -268,13 +209,7 @@ fun StudyScreen(
                         Spacer(Modifier.height(12.dp))
                     }
                     OutlinedButton(
-                        onClick = {
-                            deck = state.pickDeck(promptLang, targetLang)
-                            answeredIndices = emptySet()
-                            results = emptyList()
-                            answerLangOverride = null
-                            goTo(0)
-                        },
+                        onClick = { state.startQuiz(promptLang, targetLang) },
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Text(UiText.t(UiText.RESTART_ALL))
@@ -318,23 +253,23 @@ fun StudyScreen(
                 return@Column
             }
 
-            val word = deck[index]
+            val word = q.currentId?.let { state.wordById(it) } ?: return@Column
 
-            // 新題目出現：自動讀一次題目（答案語言切換於整個作答期間維持）
-            LaunchedEffect(index, deck) {
-                if (state.soundEnabled) speak(promptLang, word.speechText(promptLang))
-            }
-
-            // 點「看答案」顯示答案時：答案先讀（答案語言）、題目後讀（題目語言）
-            LaunchedEffect(revealed) {
-                if (revealed && state.soundEnabled) {
+            // 自動朗讀：新題目＝讀題目；翻到答案面＝答案先讀、題目後讀（同一畫面只念一次）
+            val speakKey = "${deck.hashCode()}-$index-$revealed"
+            LaunchedEffect(speakKey) {
+                if (spokenFor == speakKey) return@LaunchedEffect
+                spokenFor = speakKey
+                if (revealed) {
                     speak(answerLang, word.speechText(answerLang))
-                    speak(promptLang, word.speechText(promptLang), TextToSpeech.QUEUE_ADD)
+                    speak(promptLang, word.speechText(promptLang), flush = false)
+                } else {
+                    speak(promptLang, word.speechText(promptLang))
                 }
             }
 
             LinearProgressIndicator(
-                progress = { answeredIndices.size.toFloat() / deck.size },
+                progress = { q.answered.size.toFloat() / deck.size },
                 modifier = Modifier.fillMaxWidth()
             )
             Spacer(Modifier.height(8.dp))
@@ -409,25 +344,52 @@ fun StudyScreen(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        "😄 ${results.count { it.correct }}",
+                        "😄 ${q.correctCount}",
                         style = MaterialTheme.typography.titleMedium,
                         color = SoundOnGreen
                     )
                     Spacer(Modifier.width(16.dp))
                     Text(
-                        "😓 ${results.count { !it.correct }}",
+                        "😓 ${q.wrongCount}",
                         style = MaterialTheme.typography.titleMedium,
                         color = MaterialTheme.colorScheme.error
                     )
                 }
                 // 右側：已作答數 / 總題目數
                 Text(
-                    "${answeredIndices.size} / ${deck.size}",
+                    "${q.answered.size} / ${deck.size}",
                     style = MaterialTheme.typography.labelMedium,
                     modifier = Modifier.align(Alignment.CenterEnd)
                 )
             }
-            Spacer(Modifier.height(16.dp))
+            Spacer(Modifier.height(8.dp))
+
+            // 裝置缺少題目/答案語言的語音：提示並提供安裝入口
+            val missingLang = listOf(promptLang, answerLang).firstOrNull { it in state.speaker.missing }
+            if (state.soundEnabled && missingLang != null) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        UiText.t(UiText.TTS_MISSING, UiText.langLabel(missingLang)),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error,
+                        modifier = Modifier.weight(1f)
+                    )
+                    if (!state.speaker.engineFailed) {
+                        TextButton(onClick = {
+                            runCatching {
+                                context.startActivity(
+                                    Intent(TextToSpeech.Engine.ACTION_INSTALL_TTS_DATA)
+                                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                                )
+                            }
+                        }) { Text(UiText.t(UiText.TTS_INSTALL)) }
+                    }
+                }
+            }
+            Spacer(Modifier.height(8.dp))
 
             key(word.id) {
                 FlashCard(
@@ -439,24 +401,15 @@ fun StudyScreen(
                     showReading = state.showReading,
                     showFlags = state.effectiveShowFlags,
                     listeningMode = listeningMode,
-                    stats = state.statsOf(word.id),
-                    onNavigateNext = {
-                        if (index < deck.size - 1) {
-                            goTo(index + 1)
-                        } else {
-                            // 最後一題：左滑→回滾至前方最近一張未作答的題
-                            (index - 1 downTo 0).firstOrNull { it !in answeredIndices }
-                                ?.let { goTo(it) }
-                        }
-                    },
-                    onNavigatePrev = {
-                        if (index > 0) goTo(index - 1)
-                    }
+                    stats = state.statsOf(word.id, promptLang, targetLang),
+                    // 最後一題往後滑：回到前方最近一張未作答
+                    onNavigateNext = { update { it.next() } },
+                    onNavigatePrev = { update { it.prev() } }
                 ) {
                     // 點擊卡片：答案面＝答案（答案語言）＋題目（題目語言）都朗讀；題目面＝唸題目
                     if (revealed) {
                         speak(answerLang, word.speechText(answerLang))
-                        speak(promptLang, word.speechText(promptLang), TextToSpeech.QUEUE_ADD)
+                        speak(promptLang, word.speechText(promptLang), flush = false)
                     } else {
                         speak(promptLang, word.speechText(promptLang))
                     }
@@ -479,6 +432,7 @@ fun StudyScreen(
                     Spacer(Modifier.height(4.dp))
                 }
                 var langMenuOpen by remember { mutableStateOf(false) }
+                val wordStats = state.statsOf(word.id, promptLang, targetLang)
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically
@@ -538,7 +492,7 @@ fun StudyScreen(
                                         }
                                     },
                                     onClick = {
-                                        answerLangOverride = lang
+                                        update { it.copy(answerOverride = lang) }
                                         langMenuOpen = false
                                     }
                                 )
@@ -546,7 +500,7 @@ fun StudyScreen(
                         }
                     }
                     Spacer(Modifier.weight(1f))
-                    if (state.statsOf(word.id).total > 0) {
+                    if (wordStats.total > 0) {
                         IconButton(
                             onClick = { showClearDialog = true },
                             modifier = Modifier.size(36.dp)
@@ -570,7 +524,7 @@ fun StudyScreen(
                     text = { Text(UiText.t(UiText.CLEAR_RECORD_MSG)) },
                     confirmButton = {
                         TextButton(onClick = {
-                            state.clearStats(word.id)
+                            state.clearStats(word.id, promptLang, targetLang)
                             showClearDialog = false
                         }) { Text(UiText.t(UiText.CONFIRM)) }
                     },
@@ -627,14 +581,14 @@ fun StudyScreen(
             when {
                 !revealed -> {
                     Button(
-                        onClick = { revealed = true },
+                        onClick = { update { it.reveal() } },
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Text(UiText.t(UiText.SHOW_ANSWER))
                     }
                 }
                 // 已作答（Q2=A）：顯示答案面唯讀，不提供重複作答
-                index in answeredIndices -> { /* 無按鈕 */ }
+                q.currentAnswered -> { /* 無按鈕 */ }
                 else -> {
                     Row(modifier = Modifier.fillMaxWidth()) {
                         Button(
@@ -679,13 +633,16 @@ private fun FlashCard(
     showReading: Boolean,
     showFlags: Boolean,
     listeningMode: Boolean,
-    stats: com.llv.app.data.WordStats = com.llv.app.data.WordStats(),
+    stats: WordStats = WordStats(),
     onNavigateNext: () -> Unit,
     onNavigatePrev: () -> Unit,
     onClick: () -> Unit
 ) {
     // 水平拖曳輪盤回饋：整體卡片即時水平位移（翻面特效已移除，正反面直接切換）
     var dragOffsetX by remember { mutableFloatStateOf(0f) }
+    // pointerInput 只建立一次：用 rememberUpdatedState 確保手勢永遠呼叫最新的 callback
+    val latestNext by rememberUpdatedState(onNavigateNext)
+    val latestPrev by rememberUpdatedState(onNavigatePrev)
     val dens = LocalDensity.current
     val navThreshold = with(dens) { 56.dp.toPx() }
     val maxOffset = with(dens) { 72.dp.toPx() }
@@ -729,8 +686,8 @@ private fun FlashCard(
                         dragOffsetX = 0f
                         if (horizontal) {
                             when {
-                                totalX < -navThreshold -> onNavigateNext()
-                                totalX > navThreshold -> onNavigatePrev()
+                                totalX < -navThreshold -> latestNext()
+                                totalX > navThreshold -> latestPrev()
                             }
                         }
                         totalX = 0f

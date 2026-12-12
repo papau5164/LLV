@@ -45,15 +45,75 @@ data class Tag(
             ?: ""
 }
 
-/** 單一單字的答題統計（正確/錯誤/錯後又對次數＋最後學習時間）。 */
+/**
+ * 單一單字（在某個測驗方向）的答題統計＋間隔複習（SRS）狀態。
+ * streak＝目前連續答對次數；due＝下次該複習的時間（epoch ms，0＝立即）。
+ */
 data class WordStats(
     val correct: Int = 0,
     val wrong: Int = 0,
-    /** 曾答錯後、又答對的次數（用於計算「更正次數」＝lateCorrect − wrong）。 */
+    /** 曾答錯後、又答對的次數。 */
     val lateCorrect: Int = 0,
-    val lastStudied: Long = 0L
+    val lastStudied: Long = 0L,
+    val streak: Int = 0,
+    val due: Long = 0L
 ) {
     val total: Int get() = correct + wrong
+
+    /** 是否到期該複習：從未測驗或 due 已到。 */
+    fun isDue(now: Long): Boolean = total == 0 || due <= now
+
+    /** 作答後的新統計：答對→連續次數＋1、依階梯延後下次複習；答錯→連續歸零、立即到期。 */
+    fun answered(correct: Boolean, now: Long): WordStats =
+        if (correct) {
+            val s = streak + 1
+            copy(
+                correct = this.correct + 1,
+                lateCorrect = if (wrong > 0) lateCorrect + 1 else lateCorrect,
+                lastStudied = now,
+                streak = s,
+                due = now + intervalDays(s) * DAY_MS
+            )
+        } else {
+            copy(wrong = wrong + 1, lastStudied = now, streak = 0, due = now)
+        }
+
+    operator fun plus(o: WordStats) = WordStats(
+        correct + o.correct, wrong + o.wrong, lateCorrect + o.lateCorrect,
+        maxOf(lastStudied, o.lastStudied), maxOf(streak, o.streak), minOf(due, o.due)
+    )
+
+    companion object {
+        const val DAY_MS = 24L * 60 * 60 * 1000
+
+        /** Leitner 式複習間隔（天）：連續答對 1→1、2→3、3→7、4→14、5→30、6+→60。 */
+        fun intervalDays(streak: Int): Long = when {
+            streak <= 0 -> 0
+            streak == 1 -> 1
+            streak == 2 -> 3
+            streak == 3 -> 7
+            streak == 4 -> 14
+            streak == 5 -> 30
+            else -> 60
+        }
+    }
+}
+
+/** 統計鍵：單字＋測驗方向（題目語言→答案語言）。不同方向的熟練度分開計算。 */
+data class StatsKey(val wordId: Long, val prompt: Lang, val target: Lang) {
+    fun encode(): String = "$wordId:${prompt.name}>${target.name}"
+
+    companion object {
+        fun decode(s: String): StatsKey? {
+            val colon = s.indexOf(':')
+            val arrow = s.indexOf('>')
+            if (colon <= 0 || arrow <= colon) return null
+            val id = s.substring(0, colon).toLongOrNull() ?: return null
+            val p = Lang.entries.firstOrNull { it.name == s.substring(colon + 1, arrow) } ?: return null
+            val t = Lang.entries.firstOrNull { it.name == s.substring(arrow + 1) } ?: return null
+            return StatsKey(id, p, t)
+        }
+    }
 }
 
 /**

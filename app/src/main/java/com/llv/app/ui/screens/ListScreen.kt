@@ -1,6 +1,9 @@
 package com.llv.app.ui.screens
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -15,11 +18,18 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Download
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.Upload
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Label
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
@@ -31,7 +41,10 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -43,12 +56,17 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import com.llv.app.data.Lang
+import com.llv.app.data.StoreState
 import com.llv.app.data.Word
 import com.llv.app.data.WordStats
 import com.llv.app.ui.AppState
 import com.llv.app.ui.UiText
 import com.llv.app.ui.icon
 import com.llv.app.ui.iconColor
+import kotlinx.coroutines.launch
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -59,17 +77,46 @@ fun ListScreen(
     onEdit: (Long) -> Unit,
     onManageTags: () -> Unit
 ) {
-    var query by remember { mutableStateOf("") }
+    var query by rememberSaveable { mutableStateOf("") }
     var deleting by remember { mutableStateOf<Word?>(null) }
+    var menuOpen by remember { mutableStateOf(false) }
+    var pendingImport by remember { mutableStateOf<StoreState?>(null) }
+    val snackbar = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
 
     // 動態搜尋：遍歷所有語言的文字、讀音＋標籤名稱（所有語系版本）
-    val filtered = state.words.filter { w ->
-        query.isBlank() || Lang.entries.any { l ->
-            w.text(l).contains(query, ignoreCase = true) ||
-                w.reading(l).contains(query, ignoreCase = true)
-        } || w.tags.any { id ->
-            state.tags.firstOrNull { it.id == id }?.names.orEmpty()
-                .values.any { it.contains(query, ignoreCase = true) }
+    // derivedStateOf：只有 query / 單字 / 標籤變動時才重算，其他重繪不重跑
+    val filtered by remember {
+        derivedStateOf {
+            val q = query.trim()
+            if (q.isEmpty()) state.words.toList()
+            else state.words.filter { w ->
+                Lang.entries.any { l ->
+                    w.text(l).contains(q, ignoreCase = true) ||
+                        w.reading(l).contains(q, ignoreCase = true)
+                } || w.tags.any { id ->
+                    state.tag(id)?.names.orEmpty().values.any { it.contains(q, ignoreCase = true) }
+                }
+            }
+        }
+    }
+
+    // 備份：匯出（建立檔案）／匯入（開啟檔案 → 確認 → 取代）
+    val exportLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("application/json")
+    ) { uri ->
+        if (uri != null) scope.launch {
+            val ok = state.exportBackup(uri)
+            snackbar.showSnackbar(UiText.t(if (ok) UiText.EXPORT_DONE else UiText.EXPORT_FAILED))
+        }
+    }
+    val importLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri != null) scope.launch {
+            val parsed = state.readBackup(uri)
+            if (parsed == null) snackbar.showSnackbar(UiText.t(UiText.IMPORT_FAILED))
+            else pendingImport = parsed
         }
     }
 
@@ -93,9 +140,34 @@ fun ListScreen(
                             contentDescription = UiText.t(UiText.TAG_MANAGE)
                         )
                     }
+                    Box {
+                        IconButton(onClick = { menuOpen = true }) {
+                            Icon(Icons.Default.MoreVert, contentDescription = UiText.t(UiText.MORE))
+                        }
+                        DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                            DropdownMenuItem(
+                                text = { Text(UiText.t(UiText.EXPORT_BACKUP)) },
+                                leadingIcon = { Icon(Icons.Default.Upload, contentDescription = null) },
+                                onClick = {
+                                    menuOpen = false
+                                    val date = SimpleDateFormat("yyyyMMdd", Locale.US).format(Date())
+                                    exportLauncher.launch("llv-backup-$date.json")
+                                }
+                            )
+                            DropdownMenuItem(
+                                text = { Text(UiText.t(UiText.IMPORT_BACKUP)) },
+                                leadingIcon = { Icon(Icons.Default.Download, contentDescription = null) },
+                                onClick = {
+                                    menuOpen = false
+                                    importLauncher.launch(arrayOf("application/json", "text/plain", "*/*"))
+                                }
+                            )
+                        }
+                    }
                 }
             )
         },
+        snackbarHost = { SnackbarHost(snackbar) },
         floatingActionButton = {
             FloatingActionButton(onClick = onAdd) {
                 Icon(Icons.Default.Add, contentDescription = UiText.t(UiText.ADD))
@@ -124,13 +196,33 @@ fun ListScreen(
                         word = word,
                         showFlags = state.effectiveShowFlags,
                         tagNames = state.tagNamesOf(word),
-                        stats = state.statsOf(word.id),
+                        stats = state.totalStatsOf(word.id),
                         onEdit = { onEdit(word.id) },
                         onDelete = { deleting = word }
                     )
                 }
             }
         }
+    }
+
+    pendingImport?.let { imp ->
+        AlertDialog(
+            onDismissRequest = { pendingImport = null },
+            title = { Text(UiText.t(UiText.IMPORT_CONFIRM_TITLE)) },
+            text = {
+                Text(UiText.t(UiText.IMPORT_CONFIRM_MSG, imp.words.words.size, imp.tags.tags.size))
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    state.applyBackup(imp)
+                    pendingImport = null
+                    scope.launch { snackbar.showSnackbar(UiText.t(UiText.IMPORT_DONE)) }
+                }) { Text(UiText.t(UiText.CONFIRM)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingImport = null }) { Text(UiText.t(UiText.CANCEL)) }
+            }
+        )
     }
 
     deleting?.let { word ->

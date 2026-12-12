@@ -503,4 +503,84 @@ object UiText {
         Lang.EN to "Start quiz", Lang.JA to "テスト開始",
         Lang.ZH to "開始測驗", Lang.ZH_HANS to "开始测验"
     )
+
+    // ---- 間隔複習 ----
+    val DUE_FILTER = mapOf(
+        Lang.EN to "Due for review only",
+        Lang.JA to "復習期限の単語のみ",
+        Lang.ZH to "只出到期該複習的單字",
+        Lang.ZH_HANS to "只出到期该复习的单词"
+    )
+    val DUE_HINT = mapOf(
+        Lang.EN to "Each correct answer pushes the next review back (1→3→7→14→30→60 days); a wrong answer makes it due again",
+        Lang.JA to "正解ごとに次回の復習を延期（1→3→7→14→30→60日）、不正解ですぐ復習対象に戻ります",
+        Lang.ZH to "答對一次就延後下次複習（1→3→7→14→30→60 天），答錯立即重新到期",
+        Lang.ZH_HANS to "答对一次就延后下次复习（1→3→7→14→30→60 天），答错立即重新到期"
+    )
+    val DUE_COUNT = mapOf(
+        Lang.EN to "%1\$d due now",
+        Lang.JA to "復習期限 %1\$d 語",
+        Lang.ZH to "目前到期 %1\$d 個",
+        Lang.ZH_HANS to "目前到期 %1\$d 个"
+    )
+
+    // ---- 語音 ----
+    val TTS_MISSING = mapOf(
+        Lang.EN to "%1\$s voice isn't installed on this device",
+        Lang.JA to "この端末に%1\$sの音声がありません",
+        Lang.ZH to "此裝置未安裝%1\$s語音",
+        Lang.ZH_HANS to "此设备未安装%1\$s语音"
+    )
+    val TTS_INSTALL = mapOf(
+        Lang.EN to "Install", Lang.JA to "インストール",
+        Lang.ZH to "安裝", Lang.ZH_HANS to "安装"
+    )
+
+    // ---- 編輯 ----
+    val UNTAGGED_WARNING = mapOf(
+        Lang.EN to "Words without a tag won't appear in quizzes",
+        Lang.JA to "タグのない単語はテストに出題されません",
+        Lang.ZH to "未選標籤的單字不會出現在測驗中",
+        Lang.ZH_HANS to "未选标签的单词不会出现在测验中"
+    )
+
+    // ---- 備份 ----
+    val MORE = mapOf(
+        Lang.EN to "More", Lang.JA to "その他",
+        Lang.ZH to "更多", Lang.ZH_HANS to "更多"
+    )
+    val EXPORT_BACKUP = mapOf(
+        Lang.EN to "Export backup", Lang.JA to "バックアップを書き出す",
+        Lang.ZH to "匯出備份", Lang.ZH_HANS to "导出备份"
+    )
+    val IMPORT_BACKUP = mapOf(
+        Lang.EN to "Import backup", Lang.JA to "バックアップを読み込む",
+        Lang.ZH to "匯入備份", Lang.ZH_HANS to "导入备份"
+    )
+    val EXPORT_DONE = mapOf(
+        Lang.EN to "Backup exported", Lang.JA to "バックアップを書き出しました",
+        Lang.ZH to "已匯出備份", Lang.ZH_HANS to "已导出备份"
+    )
+    val EXPORT_FAILED = mapOf(
+        Lang.EN to "Export failed", Lang.JA to "書き出しに失敗しました",
+        Lang.ZH to "匯出失敗", Lang.ZH_HANS to "导出失败"
+    )
+    val IMPORT_DONE = mapOf(
+        Lang.EN to "Backup restored", Lang.JA to "バックアップを復元しました",
+        Lang.ZH to "已還原備份", Lang.ZH_HANS to "已还原备份"
+    )
+    val IMPORT_FAILED = mapOf(
+        Lang.EN to "Not a valid LLV backup file", Lang.JA to "有効な LLV バックアップではありません",
+        Lang.ZH to "不是有效的 LLV 備份檔", Lang.ZH_HANS to "不是有效的 LLV 备份文件"
+    )
+    val IMPORT_CONFIRM_TITLE = mapOf(
+        Lang.EN to "Replace all data?", Lang.JA to "すべてのデータを置き換えますか？",
+        Lang.ZH to "取代全部資料？", Lang.ZH_HANS to "替换全部数据？"
+    )
+    val IMPORT_CONFIRM_MSG = mapOf(
+        Lang.EN to "The backup contains %1\$d words and %2\$d tags. Your current words, tags and test records will be replaced.",
+        Lang.JA to "バックアップには %1\$d 語・%2\$d タグが含まれます。現在の単語・タグ・テスト記録はすべて置き換えられます。",
+        Lang.ZH to "備份內含 %1\$d 個單字、%2\$d 個標籤。目前的單字、標籤與測驗紀錄將全部被取代。",
+        Lang.ZH_HANS to "备份内含 %1\$d 个单词、%2\$d 个标签。目前的单词、标签与测验纪录将全部被替换。"
+    )
 }

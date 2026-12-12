@@ -1,6 +1,5 @@
 package com.llv.app.ui.screens
 
-import android.speech.tts.TextToSpeech
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -36,7 +35,6 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -45,7 +43,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextAlign
@@ -60,7 +57,6 @@ import com.llv.app.ui.SoundOnGreen
 import com.llv.app.ui.UiText
 import com.llv.app.ui.icon
 import com.llv.app.ui.iconColor
-import java.util.Locale
 
 @Composable
 fun HomeScreen(
@@ -71,25 +67,6 @@ fun HomeScreen(
     // 語言設定存在 AppState（含持久化），不再用畫面在地狀態
     val prompt = state.promptLang
     val target = state.targetLang
-
-    // TTS：開關開啟時用「測驗語言」讀問候語回饋
-    val context = LocalContext.current
-    var tts by remember { mutableStateOf<TextToSpeech?>(null) }
-    DisposableEffect(prompt) {
-        var t: TextToSpeech? = null
-        t = TextToSpeech(context) { status ->
-            val inst = t
-            if (inst != null && status == TextToSpeech.SUCCESS) {
-                val result = inst.setLanguage(prompt.ttsLocale)
-                // 裝置缺少該語言語音時 fallback 到英文
-                if (result == TextToSpeech.LANG_MISSING_DATA || result == TextToSpeech.LANG_NOT_SUPPORTED) {
-                    inst.setLanguage(Locale.US)
-                }
-                tts = inst
-            }
-        }
-        onDispose { t.shutdown() }
-    }
 
     Scaffold { padding ->
         Column(
@@ -179,12 +156,7 @@ fun HomeScreen(
                         state.soundEnabled = enabled
                         if (enabled) {
                             // 反饋：用當下測驗語言讀問候語（取自 Lang 中繼資料），提醒已開啟並確認音量
-                            tts?.speak(
-                                prompt.hello,
-                                TextToSpeech.QUEUE_FLUSH,
-                                null,
-                                "llv_hello"
-                            )
+                            state.speaker.speak(prompt, prompt.hello)
                         }
                     }
                     Row(

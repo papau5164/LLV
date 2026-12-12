@@ -37,6 +37,8 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -68,8 +70,10 @@ fun StudySetupScreen(
     onBack: () -> Unit,
     onStudy: () -> Unit
 ) {
-    // 目前題庫（標籤∩語言完整∩過濾條件），隨設定即時重算
-    val pool = state.studyPool(promptLang, targetLang)
+    // 目前題庫（標籤∩語言完整∩過濾條件）：derivedStateOf 只在相依狀態改變時重算
+    val pool by remember(promptLang, targetLang) {
+        derivedStateOf { state.studyPool(promptLang, targetLang) }
+    }
     // 此次測驗數量：-1＝全部；實際顯示值＝clamp 到題庫量
     val effectiveQuiz =
         if (state.quizCount < 0 || state.quizCount > pool.size) pool.size
@@ -78,11 +82,21 @@ fun StudySetupScreen(
         state.tags.isNotEmpty() && state.tags.all { it.id in state.studyTags }
 
     // 次數上限來源：標籤挑選（語言完整）單字中的最大統計值
-    val baseWords = state.words.filter { w ->
-        w.tags.any { it in state.studyTags } && w.isCompleteFor(promptLang, targetLang)
+    val baseWords by remember(promptLang, targetLang) {
+        derivedStateOf { state.baseWords(promptLang, targetLang) }
     }
-    val wrongMax = baseWords.maxOfOrNull { state.statsOf(it.id).wrong } ?: 0
-    val correctMax = baseWords.maxOfOrNull { state.statsOf(it.id).correct } ?: 0
+    val wrongMax by remember(promptLang, targetLang) {
+        derivedStateOf { baseWords.maxOfOrNull { state.statsOf(it.id, promptLang, targetLang).wrong } ?: 0 }
+    }
+    val correctMax by remember(promptLang, targetLang) {
+        derivedStateOf { baseWords.maxOfOrNull { state.statsOf(it.id, promptLang, targetLang).correct } ?: 0 }
+    }
+    val dueCount by remember(promptLang, targetLang) {
+        derivedStateOf {
+            val now = System.currentTimeMillis()
+            baseWords.count { state.statsOf(it.id, promptLang, targetLang).isDue(now) }
+        }
+    }
     // 選取範圍內錯/對次數全為 0（如新單字尚未測驗）→ 對應篩選無意義，反灰不能選
     val wrongAvailable = wrongMax > 0
     val correctAvailable = correctMax > 0
@@ -90,7 +104,14 @@ fun StudySetupScreen(
     val correctRange = 1..maxOf(1, correctMax)
 
     // 每次開啟頁面重設「未測驗過單字必定加入」為勾選
-    LaunchedEffect(Unit) { state.includeNeverTested = true }
+    // （rememberSaveable：旋轉螢幕不會再次重設使用者剛改的選項）
+    var neverTestedReset by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        if (!neverTestedReset) {
+            state.includeNeverTested = true
+            neverTestedReset = true
+        }
+    }
 
     // 上限縮小時自動收斂已設值
     LaunchedEffect(wrongRange) { state.wrongMin = state.wrongMin.coerceIn(wrongRange) }
@@ -137,7 +158,7 @@ fun StudySetupScreen(
             Spacer(Modifier.height(12.dp))
 
             // ---- 卡片2：篩選條件（可縮闔，每次進入預設縮闔）----
-            var filterExpanded by remember { mutableStateOf(false) }
+            var filterExpanded by rememberSaveable { mutableStateOf(false) }
             SectionCard {
                 Row(
                     modifier = Modifier
@@ -188,6 +209,30 @@ fun StudySetupScreen(
                         thickness = 1.dp,
                         color = MaterialTheme.colorScheme.outlineVariant
                     )
+                    // 間隔複習：只出到期的單字
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { state.dueOnly = !state.dueOnly },
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Checkbox(
+                            checked = state.dueOnly,
+                            onCheckedChange = { state.dueOnly = it }
+                        )
+                        Column {
+                            Text(
+                                UiText.t(UiText.DUE_FILTER) + "  ·  " + UiText.t(UiText.DUE_COUNT, dueCount),
+                                style = MaterialTheme.typography.titleSmall
+                            )
+                            Text(
+                                UiText.t(UiText.DUE_HINT),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                    Spacer(Modifier.height(10.dp))
                     // 挑出常錯字（選出）：只挑出錯 N 次以上的單字
                     FilterBlock(
                         name = UiText.t(UiText.WRONG_FILTER),
@@ -599,6 +644,7 @@ private fun SwipeNumber(
 ) {
     val density = LocalDensity.current
     val currentValue by rememberUpdatedState(value)
+    val latestOnChange by rememberUpdatedState(onValueChange)
     // 滑動距離累積：每移動 8dp 增減 1
     var accumulated by remember { mutableFloatStateOf(0f) }
     val dimColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f)
@@ -624,12 +670,12 @@ private fun SwipeNumber(
                     while (accumulated >= stepPx) {
                         accumulated -= stepPx
                         v = (v + 1).coerceIn(range)
-                        onValueChange(v)
+                        latestOnChange(v)
                     }
                     while (accumulated <= -stepPx) {
                         accumulated += stepPx
                         v = (v - 1).coerceIn(range)
-                        onValueChange(v)
+                        latestOnChange(v)
                     }
                 }
             }

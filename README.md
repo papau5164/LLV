@@ -34,6 +34,8 @@
 - **錯字復習**：結算頁統計答對率，可「只練錯的單字」重複突破。
 - **單字列表**：中/日/英搜尋、新增、編輯、刪除；內建 40 個 JLPT N5 常用單字。
 - **在地化介面**：APP 語系跟隨答案語言動態切換（繁中/日文/英文）。
+- **間隔複習**：答對會延後下次複習（1→3→7→14→30→60 天），可只出「到期」單字；統計依測驗方向（如 日→英、中→英）分開計算。
+- **備份**：單字列表右上角 ⋮ 可匯出/匯入完整備份（單字、標籤、答題紀錄）。
 - **隱私地端**：資料以 JSON 存於手機內部儲存，無網路權限、無追蹤。
 
 ### 操作說明
@@ -126,12 +128,33 @@ Kotlin · Jetpack Compose (Material 3) · Navigation Compose · TextToSpeech · 
 ## 📁 專案結構 / Structure
 
 ```
-app/src/main/java/com/llv/app/
-├── MainActivity.kt
-├── data/            Word model · seed words · JSON repository
-└── ui/
-    ├── AppNav.kt    navigation
-    ├── AppState.kt  word list + persisted settings (languages, sound)
-    ├── UiText.kt    EN/JA/ZH-traditional string table
-    └── screens/     Home / Study / List / Edit
+app/src/main/
+├── assets/seed.json   內建單字＋標籤（由 tools/gen_seed.py 從 CSV 產生）
+└── java/com/llv/app/
+    ├── MainActivity.kt
+    ├── data/
+    │   ├── Word.kt         Lang / Word / Tag / WordStats（含間隔複習）/ StatsKey
+    │   ├── JsonCodec.kt    所有 JSON 格式（words / tags / stats / seed / 備份）
+    │   ├── LocalStore.kt   AtomicFile 讀寫，背景單一執行緒寫入
+    │   ├── SeedMerger.kt   種子升級合併（使用者資料不會被清除）
+    │   └── StudyLogic.kt   出題篩選、QuizSession 測驗狀態
+    └── ui/
+        ├── AppNav.kt       navigation
+        ├── AppState.kt     ViewModel（狀態跨旋轉/回收保留）
+        ├── Speaker.kt      共用 TextToSpeech
+        ├── UiText.kt       EN/JA/繁中/简中 字串表
+        └── screens/        Home / Setup / Study / List / Edit / Tags
+```
+
+### 內建單字更新流程 / Updating the built-in vocabulary
+1. 修改 `tools/base_vocabulary_v2.csv`。
+2. 若內容有變動，將 `tools/gen_seed.py` 的 `SEED_VERSION` 加 1。
+3. 執行 `python tools/gen_seed.py` → 產生 `app/src/main/assets/seed.json`。
+
+App 偵測到種子版本變更時會**合併**：沒被使用者動過的內建單字換成新內容；
+使用者編輯過的保留、刪除過的不復活；自建單字、標籤與答題紀錄一律保留。
+
+### 測試 / Tests
+```bash
+./gradlew testDebugUnitTest   # 需 JDK 17–21（Gradle 8.11 不支援更新版 JDK）
 ```
