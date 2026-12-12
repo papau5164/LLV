@@ -43,8 +43,10 @@ class LocalStore(context: Context) {
             decode(JSONObject(f.readFully().toString(Charsets.UTF_8)))
         } catch (e: Exception) {
             Log.e(TAG, "corrupt ${f.baseFile.name}; backing up", e)
-            runCatching {
+            try {
                 f.baseFile.copyTo(File(dir, "${f.baseFile.name}.corrupt-${System.currentTimeMillis()}"))
+            } catch (copyError: Exception) {
+                Log.e(TAG, "backup of corrupt ${f.baseFile.name} failed", copyError)
             }
             null
         }

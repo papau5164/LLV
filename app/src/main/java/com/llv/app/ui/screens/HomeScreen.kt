@@ -20,9 +20,9 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Language
-import androidx.compose.material.icons.filled.Label
-import androidx.compose.material.icons.filled.VolumeOff
-import androidx.compose.material.icons.filled.VolumeUp
+import androidx.compose.material.icons.automirrored.filled.Label
+import androidx.compose.material.icons.automirrored.filled.VolumeOff
+import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.DropdownMenu
@@ -176,7 +176,7 @@ fun HomeScreen(
                         // 與作答頁一致的喇叭 Icon 按鈕
                         IconButton(onClick = { toggleSound() }) {
                             Icon(
-                                if (state.soundEnabled) Icons.Default.VolumeUp else Icons.Default.VolumeOff,
+                                if (state.soundEnabled) Icons.AutoMirrored.Filled.VolumeUp else Icons.AutoMirrored.Filled.VolumeOff,
                                 contentDescription = UiText.t(UiText.SOUND_READ),
                                 tint = if (state.soundEnabled) {
                                     SoundOnGreen
@@ -206,7 +206,7 @@ fun HomeScreen(
                     // 單字＋標籤管理合併按鈕（進入單字列表頁，頁內有標籤管理入口）
                     OutlinedButton(onClick = onList, modifier = Modifier.fillMaxWidth()) {
                         Icon(
-                            Icons.Default.Label,
+                            Icons.AutoMirrored.Filled.Label,
                             contentDescription = null,
                             modifier = Modifier.size(18.dp)
                         )

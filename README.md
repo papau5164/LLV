@@ -5,7 +5,7 @@
 **中 · 日 · 英 單字記憶 APP** ｜ **中・日・英 単語学習アプリ** ｜ **Trilingual Vocabulary Flashcard App**
 
 [![Android](https://img.shields.io/badge/Android-8.0%2B-3DDC84?logo=android&logoColor=white)](https://developer.android.com)
-[![Kotlin](https://img.shields.io/badge/Kotlin-2.0-7F52FF?logo=kotlin&logoColor=white)](https://kotlinlang.org)
+[![Kotlin](https://img.shields.io/badge/Kotlin-2.5-7F52FF?logo=kotlin&logoColor=white)](https://kotlinlang.org)
 [![Jetpack Compose](https://img.shields.io/badge/Jetpack%20Compose-Material%203-4285F4?logo=jetpackcompose&logoColor=white)](https://developer.android.com/compose)
 
 </div>
@@ -156,5 +156,5 @@ App 偵測到種子版本變更時會**合併**：沒被使用者動過的內建
 
 ### 測試 / Tests
 ```bash
-./gradlew testDebugUnitTest   # 需 JDK 17–21（Gradle 8.11 不支援更新版 JDK）
+./gradlew testDebugUnitTest   # Gradle 9.9：JDK 17–25（Android Studio 內建 JBR 即可）
 ```

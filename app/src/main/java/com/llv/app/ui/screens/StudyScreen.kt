@@ -1,5 +1,6 @@
 package com.llv.app.ui.screens
 
+import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.speech.tts.TextToSpeech
 import androidx.compose.foundation.border
@@ -28,8 +29,8 @@ import androidx.compose.material.icons.filled.Hearing
 import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.Subtitles
 import androidx.compose.material.icons.filled.Visibility
-import androidx.compose.material.icons.filled.VolumeOff
-import androidx.compose.material.icons.filled.VolumeUp
+import androidx.compose.material.icons.automirrored.filled.VolumeOff
+import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -161,7 +162,7 @@ fun StudyScreen(
                         )
                     }
                 },
-                colors = TopAppBarDefaults.centerAlignedTopAppBarColors()
+                colors = TopAppBarDefaults.topAppBarColors()
             )
         }
     ) { padding ->
@@ -305,7 +306,7 @@ fun StudyScreen(
                         modifier = Modifier.size(32.dp)
                     ) {
                         Icon(
-                            if (state.soundEnabled) Icons.Default.VolumeUp else Icons.Default.VolumeOff,
+                            if (state.soundEnabled) Icons.AutoMirrored.Filled.VolumeUp else Icons.AutoMirrored.Filled.VolumeOff,
                             contentDescription = UiText.t(UiText.SOUND_READ),
                             tint = if (state.soundEnabled) SoundOnGreen else MaterialTheme.colorScheme.error,
                             modifier = Modifier.size(20.dp)
@@ -379,11 +380,13 @@ fun StudyScreen(
                     )
                     if (!state.speaker.engineFailed) {
                         TextButton(onClick = {
-                            runCatching {
+                            try {
                                 context.startActivity(
                                     Intent(TextToSpeech.Engine.ACTION_INSTALL_TTS_DATA)
                                         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                                 )
+                            } catch (_: ActivityNotFoundException) {
+                                // 裝置沒有可處理的語音安裝畫面：忽略
                             }
                         }) { Text(UiText.t(UiText.TTS_INSTALL)) }
                     }

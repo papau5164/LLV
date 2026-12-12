@@ -22,7 +22,7 @@ import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Upload
 import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.Label
+import androidx.compose.material.icons.automirrored.filled.Label
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
@@ -136,7 +136,7 @@ fun ListScreen(
                     // 標籤管理入口（與首頁一致）
                     IconButton(onClick = onManageTags) {
                         Icon(
-                            Icons.Default.Label,
+                            Icons.AutoMirrored.Filled.Label,
                             contentDescription = UiText.t(UiText.TAG_MANAGE)
                         )
                     }

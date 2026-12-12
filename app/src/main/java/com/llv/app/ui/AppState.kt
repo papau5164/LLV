@@ -9,7 +9,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.core.os.bundleOf
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
@@ -359,18 +358,18 @@ class AppState(app: Application, private val handle: SavedStateHandle) : Android
 
 // ---- SavedStateHandle 序列化 ----
 
-private fun StudyFilter.toBundle(): Bundle = bundleOf(
-    "tags" to tags.toLongArray(),
-    "never" to includeNeverTested,
-    "due" to dueOnly,
-    "wrongOn" to frequentWrongOnly,
-    "wrongMin" to wrongMin,
-    "wrongAdj" to wrongUseCorrectAdj,
-    "corrOn" to correctOverOnly,
-    "corrMin" to correctMin,
-    "corrAdj" to correctUseWrongAdj,
-    "count" to quizCount
-)
+private fun StudyFilter.toBundle(): Bundle = Bundle().apply {
+    putLongArray("tags", tags.toLongArray())
+    putBoolean("never", includeNeverTested)
+    putBoolean("due", dueOnly)
+    putBoolean("wrongOn", frequentWrongOnly)
+    putInt("wrongMin", wrongMin)
+    putBoolean("wrongAdj", wrongUseCorrectAdj)
+    putBoolean("corrOn", correctOverOnly)
+    putInt("corrMin", correctMin)
+    putBoolean("corrAdj", correctUseWrongAdj)
+    putInt("count", quizCount)
+}
 
 private fun Bundle.toFilter() = StudyFilter(
     tags = getLongArray("tags")?.toSet().orEmpty(),
@@ -385,17 +384,17 @@ private fun Bundle.toFilter() = StudyFilter(
     quizCount = getInt("count", -1)
 )
 
-private fun QuizSession.toBundle(): Bundle = bundleOf(
-    "prompt" to prompt.name,
-    "target" to target.name,
-    "deck" to deck.toLongArray(),
-    "index" to index,
-    "answered" to answered.toIntArray(),
-    "resIds" to results.map { it.first }.toLongArray(),
-    "resOk" to results.map { it.second }.toBooleanArray(),
-    "revealed" to revealed,
-    "override" to answerOverride?.name
-)
+private fun QuizSession.toBundle(): Bundle = Bundle().apply {
+    putString("prompt", prompt.name)
+    putString("target", target.name)
+    putLongArray("deck", deck.toLongArray())
+    putInt("index", index)
+    putIntArray("answered", answered.toIntArray())
+    putLongArray("resIds", results.map { it.first }.toLongArray())
+    putBooleanArray("resOk", results.map { it.second }.toBooleanArray())
+    putBoolean("revealed", revealed)
+    putString("override", answerOverride?.name)
+}
 
 private fun Bundle.toSession(): QuizSession? = runCatching {
     val ids = getLongArray("resIds")!!

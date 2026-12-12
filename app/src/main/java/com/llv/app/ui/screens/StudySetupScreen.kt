@@ -51,7 +51,9 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import kotlin.math.roundToInt
 import com.llv.app.data.Lang
 import com.llv.app.ui.AppState
 import com.llv.app.ui.UiText
@@ -484,11 +486,14 @@ private fun TagDropdownCard(
                     val td = LocalDensity.current
                     val vp = with(td) { 220.dp.toPx() }
                     val th = vp * vp / (vp + tagMax)
-                    val prog = tagScrollState.value.toFloat() / tagMax
                     Box(
                         modifier = Modifier
                             .align(Alignment.TopEnd)
-                            .offset(y = with(td) { ((vp - th) * prog).toDp() })
+                            // 捲動位置在 layout 階段才讀取：捲動時只移動 thumb，不觸發整張卡片重組
+                            .offset {
+                                val prog = tagScrollState.value.toFloat() / tagMax
+                                IntOffset(0, ((vp - th) * prog).roundToInt())
+                            }
                             .padding(end = 1.dp)
                             .width(3.dp)
                             .height(with(td) { th.toDp() })
