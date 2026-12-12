@@ -42,7 +42,7 @@ object SeedMerger {
         var statsChanged = false
         val stats = LinkedHashMap(storedStats?.stats.orEmpty())
         storedStats?.legacy?.forEach { (id, s) ->
-            stats.putIfAbsent(StatsKey(id, legacyDirection.first, legacyDirection.second), s)
+            stats.getOrPut(StatsKey(id, legacyDirection.first, legacyDirection.second)) { s }
             statsChanged = true
         }
 
