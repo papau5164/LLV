@@ -1,0 +1,65 @@
+# Xcode 專案定義：在 macOS 上執行 `xcodegen generate` 產生 LLV.xcodeproj（產生物不進版控）。
+# 畫面與邏輯全部在 Kotlin（../shared），這裡只有 Swift 進入點、圖示與 Info.plist。
+name: LLV
+options:
+  bundleIdPrefix: com.llv
+  deploymentTarget:
+    iOS: "16.0"
+settings:
+  base:
+    MARKETING_VERSION: "1.0"
+    CURRENT_PROJECT_VERSION: "1"
+targets:
+  LLV:
+    type: application
+    platform: iOS
+    sources:
+      - path: iosApp
+      # 內建單字庫與 Android 共用同一份檔案（tools/gen_seed.py 產生）
+      - path: ../app/src/main/assets/seed.json
+        buildPhase: resources
+    info:
+      path: iosApp/Info.plist
+      properties:
+        CFBundleDisplayName: LLV
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        UILaunchScreen: {}
+        # Compose Multiplatform 要求（120Hz 螢幕的畫面更新率）
+        CADisableMinimumFrameDurationOnPhone: true
+        ITSAppUsesNonExemptEncryption: false
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        UISupportedInterfaceOrientations~ipad:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationPortraitUpsideDown
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.llv.app
+        PRODUCT_NAME: LLV
+        TARGETED_DEVICE_FAMILY: "1,2"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ENABLE_USER_SCRIPT_SANDBOXING: NO
+        # Kotlin 編出的靜態 framework（由下方 preBuildScript 產生）
+        FRAMEWORK_SEARCH_PATHS:
+          - $(inherited)
+          - $(SRCROOT)/../shared/build/xcode-frameworks/$(CONFIGURATION)/$(SDK_NAME)
+        OTHER_LDFLAGS:
+          - $(inherited)
+          - -framework
+          - Shared
+    preBuildScripts:
+      - name: Compile Kotlin framework
+        basedOnDependencyAnalysis: false
+        script: |
+          cd "$SRCROOT/.."
+          ./gradlew :shared:embedAndSignAppleFrameworkForXcode
+schemes:
+  LLV:
+    build:
+      targets:
+        LLV: all

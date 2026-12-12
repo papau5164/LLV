@@ -1,0 +1,4 @@
+# xcodegen 產生的檔案
+LLV.xcodeproj/
+iosApp/Info.plist
+build/

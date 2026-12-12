@@ -14,4 +14,4 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "LLV"
-include(":app")
+include(":app", ":shared")

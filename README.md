@@ -5,8 +5,9 @@
 **中 · 日 · 英 單字記憶 APP** ｜ **中・日・英 単語学習アプリ** ｜ **Trilingual Vocabulary Flashcard App**
 
 [![Android](https://img.shields.io/badge/Android-8.0%2B-3DDC84?logo=android&logoColor=white)](https://developer.android.com)
+[![iOS](https://img.shields.io/badge/iOS-16%2B-000000?logo=apple&logoColor=white)](#-ios)
 [![Kotlin](https://img.shields.io/badge/Kotlin-2.5-7F52FF?logo=kotlin&logoColor=white)](https://kotlinlang.org)
-[![Jetpack Compose](https://img.shields.io/badge/Jetpack%20Compose-Material%203-4285F4?logo=jetpackcompose&logoColor=white)](https://developer.android.com/compose)
+[![Compose Multiplatform](https://img.shields.io/badge/Compose%20Multiplatform-Material%203-4285F4?logo=jetpackcompose&logoColor=white)](https://www.jetbrains.com/compose-multiplatform/)
 
 </div>
 
@@ -55,7 +56,7 @@ cd LLV
 或直接用 **Android Studio** 開啟資料夾 → 等待 Gradle Sync → Run ▶（minSdk 26 / Android 8.0+）。
 
 ### 技術棧
-Kotlin · Jetpack Compose (Material 3) · Navigation Compose · TextToSpeech · SharedPreferences + JSON 持久化
+Kotlin Multiplatform · Compose Multiplatform (Material 3) · Navigation Compose · TextToSpeech / AVSpeechSynthesizer · JSON 持久化（kotlinx.serialization）
 
 ---
 
@@ -88,7 +89,7 @@ cd LLV
 または **Android Studio** で開く → Gradle Sync → Run ▶（minSdk 26 / Android 8.0+）。
 
 ### 技術スタック
-Kotlin · Jetpack Compose (Material 3) · Navigation Compose · TextToSpeech · SharedPreferences + JSON 永続化
+Kotlin Multiplatform · Compose Multiplatform (Material 3) · Navigation Compose · TextToSpeech / AVSpeechSynthesizer · JSON 永続化（kotlinx.serialization）
 
 ---
 
@@ -121,40 +122,60 @@ cd LLV
 Or open the folder in **Android Studio** → wait for Gradle Sync → Run ▶ (minSdk 26 / Android 8.0+).
 
 ### Tech stack
-Kotlin · Jetpack Compose (Material 3) · Navigation Compose · TextToSpeech · SharedPreferences + JSON persistence
+Kotlin Multiplatform · Compose Multiplatform (Material 3) · Navigation Compose · TextToSpeech / AVSpeechSynthesizer · JSON persistence (kotlinx.serialization)
 
 ---
 
 ## 📁 專案結構 / Structure
 
+Android 與 iOS 共用同一份 Kotlin 程式（畫面＋邏輯）；平台相關的部分各自實作。
+
 ```
-app/src/main/
-├── assets/seed.json   內建單字＋標籤（由 tools/gen_seed.py 從 CSV 產生）
-└── java/com/llv/app/
-    ├── MainActivity.kt
-    ├── data/
-    │   ├── Word.kt         Lang / Word / Tag / WordStats（含間隔複習）/ StatsKey
-    │   ├── JsonCodec.kt    所有 JSON 格式（words / tags / stats / seed / 備份）
-    │   ├── LocalStore.kt   AtomicFile 讀寫，背景單一執行緒寫入
-    │   ├── SeedMerger.kt   種子升級合併（使用者資料不會被清除）
-    │   └── StudyLogic.kt   出題篩選、QuizSession 測驗狀態
-    └── ui/
-        ├── AppNav.kt       navigation
-        ├── AppState.kt     ViewModel（狀態跨旋轉/回收保留）
-        ├── Speaker.kt      共用 TextToSpeech
-        ├── UiText.kt       EN/JA/繁中/简中 字串表
-        └── screens/        Home / Setup / Study / List / Edit / Tags
+shared/src/                       Kotlin Multiplatform 共用模組
+├── commonMain/kotlin/com/llv/app/
+│   ├── data/
+│   │   ├── Word.kt         Lang / Word / Tag / WordStats（含間隔複習）/ StatsKey
+│   │   ├── JsonCodec.kt    所有 JSON 格式（words / tags / stats / seed / 備份；兩平台互通）
+│   │   ├── LocalStore.kt   讀寫資料檔，背景單一執行緒寫入
+│   │   ├── SeedMerger.kt   種子升級合併（使用者資料不會被清除）
+│   │   └── StudyLogic.kt   出題篩選、QuizSession 測驗狀態
+│   ├── platform/Platform.kt  平台介面：檔案、設定、朗讀、備份檔選擇、日期 / 語系
+│   └── ui/
+│       ├── AppNav.kt       navigation（LLVRoot = 兩平台共同進入點）
+│       ├── AppState.kt     ViewModel（狀態跨旋轉/回收保留）
+│       ├── UiText.kt       EN/JA/繁中/简中 字串表
+│       ├── icons/Icons.kt  用到的 Material 圖示
+│       └── screens/        Home / Setup / Study / List / Edit / Tags
+├── androidMain/            AtomicFile、SharedPreferences、TextToSpeech、SAF
+└── iosMain/                NSFileManager、NSUserDefaults、AVSpeechSynthesizer、UIDocumentPicker
+app/                        Android App（MainActivity、圖示、assets/seed.json）
+iosApp/                     iOS App（project.yml → XcodeGen、Swift 進入點、圖示）
+.github/workflows/ios.yml   iOS 雲端打包
 ```
+
+## 🍎 iOS
+
+不需要 Mac：推送到 GitHub 後，**Actions → iOS build** 會在雲端 macOS 上編譯，
+產出 **LLV-ios-unsigned**（未簽章的 `.ipa`，在該次執行頁面最下方 Artifacts 下載）。
+
+安裝到 iPhone / iPad（Windows 可用）：
+1. 安裝 [Sideloadly](https://sideloadly.io/)（或 AltStore），iPhone 用 USB 連接電腦。
+2. 把 `LLV-unsigned.ipa` 拖進 Sideloadly，輸入 Apple ID（建議用另外申請的測試帳號）→ Start。
+3. iPhone：「設定 → 一般 → VPN 與裝置管理」信任該開發者；iOS 16 以上另需開啟「設定 → 隱私權與安全性 → 開發者模式」。
+4. 免費 Apple ID 簽的 App **7 天後失效**，重新用 Sideloadly 簽一次即可（資料會保留）。
+
+在 Mac 上開發：`brew install xcodegen && cd iosApp && xcodegen generate`，再用 Xcode 開啟 `LLV.xcodeproj`。
 
 ### 內建單字更新流程 / Updating the built-in vocabulary
 1. 修改 `tools/base_vocabulary_v2.csv`。
 2. 若內容有變動，將 `tools/gen_seed.py` 的 `SEED_VERSION` 加 1。
-3. 執行 `python tools/gen_seed.py` → 產生 `app/src/main/assets/seed.json`。
+3. 執行 `python tools/gen_seed.py` → 產生 `app/src/main/assets/seed.json`（Android 與 iOS 共用）。
 
 App 偵測到種子版本變更時會**合併**：沒被使用者動過的內建單字換成新內容；
 使用者編輯過的保留、刪除過的不復活；自建單字、標籤與答題紀錄一律保留。
 
 ### 測試 / Tests
 ```bash
-./gradlew testDebugUnitTest   # Gradle 9.9：JDK 17–25（Android Studio 內建 JBR 即可）
+./gradlew :shared:testAndroidHostTest   # JVM 上執行共用邏輯測試（Gradle 9.9：JDK 17–25）
+./gradlew :shared:iosSimulatorArm64Test # iOS 模擬器（需 macOS；CI 會自動執行）
 ```
