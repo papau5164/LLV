@@ -2,6 +2,7 @@ package com.llv.app.platform
 
 import androidx.compose.runtime.Composable
 import com.llv.app.data.Lang
+import io.ktor.client.HttpClient
 
 /**
  * 平台相關功能的介面：共用程式（資料邏輯、畫面）只依賴這裡，
@@ -11,7 +12,11 @@ class Platform(
     val files: FileStorage,
     val settings: Settings,
     /** 朗讀引擎（由 ViewModel 持有；第一次用到才建立）。 */
-    val createSpeaker: () -> Speaker
+    val createSpeaker: () -> Speaker,
+    /** 加密儲存（API 金鑰）。 */
+    val secrets: SecretStore,
+    /** 網路連線（Android：OkHttp；iOS：NSURLSession）；只用來連使用者設定的 LLM。 */
+    val createHttpClient: () -> HttpClient
 )
 
 /** App 私有目錄裡的 JSON 檔（words / tags / stats）＋內建種子。 */
@@ -27,6 +32,16 @@ interface FileStorage {
 
     /** 內建種子 seed.json（Android：assets；iOS：App bundle）。 */
     fun readSeed(): String
+}
+
+/** 機密資料的加密儲存（Android：Keystore；iOS：Keychain）。 */
+interface SecretStore {
+    /** 沒有或無法解密時回傳 null。 */
+    fun get(name: String): String?
+
+    /** 儲存失敗時回傳 false（不可改存明文）。 */
+    fun put(name: String, value: String): Boolean
+    fun remove(name: String)
 }
 
 /** 使用者設定（Android：SharedPreferences；iOS：NSUserDefaults）。 */

@@ -5,6 +5,9 @@ package com.llv.app.platform
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.uikit.LocalUIViewController
+import com.llv.app.llm.llmDefaults
+import io.ktor.client.HttpClient
+import io.ktor.client.engine.darwin.Darwin
 import kotlinx.cinterop.BetaInteropApi
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.coroutines.CompletableDeferred
@@ -36,7 +39,9 @@ import platform.darwin.NSObject
 fun iosPlatform(): Platform = Platform(
     files = IosFileStorage(),
     settings = IosSettings(),
-    createSpeaker = { IosSpeaker() }
+    createSpeaker = { IosSpeaker() },
+    secrets = IosSecrets(),
+    createHttpClient = { HttpClient(Darwin) { llmDefaults() } }
 )
 
 /** App 私有的 Application Support 目錄（不會出現在「檔案」App；會隨 iCloud / iTunes 備份）。 */

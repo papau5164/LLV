@@ -1,5 +1,6 @@
 package com.llv.app.data
 
+import com.llv.app.llm.LlmConfig
 import com.llv.app.platform.FileStorage
 import com.llv.app.platform.logError
 import kotlinx.coroutines.CoroutineScope
@@ -7,7 +8,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
+import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.jsonObject
 
 /**
  * App 私有目錄的 JSON 檔案（words / tags / stats / phonics）。
@@ -28,6 +31,8 @@ class LocalStore(private val files: FileStorage) {
     fun loadStats(): StatsDoc? = read(STATS) { JsonCodec.decodeStats(it) }
 
     fun loadPhonics(): Map<PhonicsKey, WordStats>? = read(PHONICS) { JsonCodec.decodePhonics(it) }
+
+    fun loadLlm(): LlmConfig? = read(LLM) { llmJson.decodeFromJsonElement(LlmConfig.serializer(), it) }
 
     private fun <T> read(name: String, decode: (JsonObject) -> T): T? {
         val text = try {
@@ -57,6 +62,8 @@ class LocalStore(private val files: FileStorage) {
 
     fun savePhonics(s: Map<PhonicsKey, WordStats>) = write(PHONICS) { JsonCodec.encodePhonics(s) }
 
+    fun saveLlm(c: LlmConfig) = write(LLM) { llmJson.encodeToJsonElement(LlmConfig.serializer(), c).jsonObject }
+
     /** 同步寫入（已在背景執行緒時使用，例如啟動整合後回寫）。 */
     fun saveAllNow(s: StoreState) {
         if (s.wordsChanged) writeNow(WORDS, JsonCodec.encodeWords(s.words))
@@ -82,6 +89,9 @@ class LocalStore(private val files: FileStorage) {
         const val TAGS = "tags.json"
         const val STATS = "stats.json"
         const val PHONICS = "phonics.json"
+        const val LLM = "llm.json"
+
+        private val llmJson = Json { ignoreUnknownKeys = true }
 
         /** 全 App 共用的單一寫入執行緒（依序寫檔）。 */
         private val writer = CoroutineScope(SupervisorJob() + Dispatchers.IO.limitedParallelism(1))

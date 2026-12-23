@@ -8,6 +8,9 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
+import com.llv.app.llm.llmDefaults
+import io.ktor.client.HttpClient
+import io.ktor.client.engine.okhttp.OkHttp
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -22,7 +25,9 @@ fun androidPlatform(context: Context): Platform {
     return Platform(
         files = AndroidFileStorage(app),
         settings = AndroidSettings(app),
-        createSpeaker = { AndroidSpeaker(app) }
+        createSpeaker = { AndroidSpeaker(app) },
+        secrets = AndroidSecrets(app),
+        createHttpClient = { HttpClient(OkHttp) { llmDefaults() } }
     )
 }
 

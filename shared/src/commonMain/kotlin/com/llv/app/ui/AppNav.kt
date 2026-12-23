@@ -20,6 +20,9 @@ import com.llv.app.platform.Platform
 import com.llv.app.ui.screens.EditScreen
 import com.llv.app.ui.screens.HomeScreen
 import com.llv.app.ui.screens.ListScreen
+import com.llv.app.ui.screens.LlmModelsScreen
+import com.llv.app.ui.screens.LlmProviderScreen
+import com.llv.app.ui.screens.LlmSettingsScreen
 import com.llv.app.ui.screens.PhonicsQuizScreen
 import com.llv.app.ui.screens.PhonicsScreen
 import com.llv.app.ui.screens.PhonicsSetupScreen
@@ -40,6 +43,11 @@ object Routes {
     @Serializable data object Phonics
     @Serializable data object PhonicsSetup
     @Serializable data object PhonicsQuiz
+    @Serializable data object Llm
+
+    /** id＝-1 表示新增。 */
+    @Serializable data class LlmProvider(val id: Long)
+    @Serializable data class LlmModels(val providerId: Long)
 
     fun setup(prompt: Lang, target: Lang) = Setup(prompt.name, target.name)
 }
@@ -72,7 +80,8 @@ fun LLVApp(platform: Platform) {
                     navController.navigate(Routes.setup(prompt, target)) { launchSingleTop = true }
                 },
                 onList = { navController.navigate(Routes.WordList) },
-                onPhonics = { navController.navigate(Routes.Phonics) { launchSingleTop = true } }
+                onPhonics = { navController.navigate(Routes.Phonics) { launchSingleTop = true } },
+                onLlm = { navController.navigate(Routes.Llm) { launchSingleTop = true } }
             )
         }
         composable<Routes.Setup> { backStack ->
@@ -129,6 +138,34 @@ fun LLVApp(platform: Platform) {
         }
         composable<Routes.PhonicsQuiz> {
             PhonicsQuizScreen(state = appState, onBack = { navController.popBackStack() })
+        }
+        composable<Routes.Llm> {
+            LlmSettingsScreen(
+                llm = appState.llm,
+                onBack = { navController.popBackStack() },
+                onEdit = { id -> navController.navigate(Routes.LlmProvider(id ?: -1L)) { launchSingleTop = true } },
+                onModels = { id -> navController.navigate(Routes.LlmModels(id)) { launchSingleTop = true } }
+            )
+        }
+        composable<Routes.LlmProvider> { backStack ->
+            val id = backStack.toRoute<Routes.LlmProvider>().id.takeIf { it >= 0 }
+            LlmProviderScreen(
+                llm = appState.llm,
+                id = id,
+                onBack = { navController.popBackStack() },
+                onSaved = { saved ->
+                    navController.popBackStack()
+                    // 新的供應商接著選模型
+                    if (id == null) navController.navigate(Routes.LlmModels(saved))
+                }
+            )
+        }
+        composable<Routes.LlmModels> { backStack ->
+            LlmModelsScreen(
+                llm = appState.llm,
+                providerId = backStack.toRoute<Routes.LlmModels>().providerId,
+                onBack = { navController.popBackStack() }
+            )
         }
         composable<Routes.Tags> {
             TagManageScreen(

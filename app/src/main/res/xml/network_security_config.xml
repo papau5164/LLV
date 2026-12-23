@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 地端 / Tailscale 的 LLM 常是 http://，位址由使用者執行時輸入，無法事先列出網域。
+     App 只會連到使用者設定的 LLM；以 http 連公開主機時，設定頁會顯示警告。 -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true" />
+</network-security-config>

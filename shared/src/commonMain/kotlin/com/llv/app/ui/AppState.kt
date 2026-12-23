@@ -28,6 +28,8 @@ import com.llv.app.data.TagsDoc
 import com.llv.app.data.Word
 import com.llv.app.data.WordStats
 import com.llv.app.data.WordsDoc
+import com.llv.app.llm.LlmClient
+import com.llv.app.llm.LlmSettings
 import com.llv.app.platform.Platform
 import com.llv.app.platform.Speaker
 import com.llv.app.platform.nowMillis
@@ -46,6 +48,11 @@ import kotlinx.serialization.json.Json
 class AppState(platform: Platform, private val handle: SavedStateHandle) : ViewModel() {
     private val store = LocalStore(platform.files)
     val speaker: Speaker = platform.createSpeaker()
+
+    private val http = platform.createHttpClient()
+
+    /** LLM 供應商與模型（對話訓練用）。 */
+    val llm = LlmSettings(platform.secrets, LlmClient(http), store::saveLlm)
 
     /** 資料是否已載入。 */
     var ready by mutableStateOf(false)
@@ -261,9 +268,10 @@ class AppState(platform: Platform, private val handle: SavedStateHandle) : ViewM
                     legacyDirection = promptLang to targetLang
                 )
                 store.saveAllNow(s)
-                s.copy(phonics = store.loadPhonics())
+                s.copy(phonics = store.loadPhonics()) to store.loadLlm()
             }
-            apply(loaded)
+            apply(loaded.first)
+            loaded.second?.let(llm::load)
             ready = true
         }
     }
@@ -287,6 +295,7 @@ class AppState(platform: Platform, private val handle: SavedStateHandle) : ViewM
 
     override fun onCleared() {
         speaker.shutdown()
+        http.close()
     }
 
     // ---- 持久化（主執行緒快照 → 背景寫檔）----

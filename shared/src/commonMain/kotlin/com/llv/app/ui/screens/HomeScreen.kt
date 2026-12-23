@@ -53,6 +53,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import com.llv.app.data.Lang
 import com.llv.app.ui.AppState
+import com.llv.app.ui.LlmText
 import com.llv.app.ui.PhonicsText
 import com.llv.app.ui.SoundOnGreen
 import com.llv.app.ui.UiText
@@ -64,7 +65,8 @@ fun HomeScreen(
     state: AppState,
     onStudy: (Lang, Lang) -> Unit,
     onList: () -> Unit,
-    onPhonics: () -> Unit
+    onPhonics: () -> Unit,
+    onLlm: () -> Unit
 ) {
     // 語言設定存在 AppState（含持久化），不再用畫面在地狀態
     val prompt = state.promptLang
@@ -218,6 +220,10 @@ fun HomeScreen(
                     Spacer(Modifier.height(12.dp))
                     OutlinedButton(onClick = onPhonics, modifier = Modifier.fillMaxWidth()) {
                         Text(UiText.t(PhonicsText.TITLE))
+                    }
+                    Spacer(Modifier.height(12.dp))
+                    OutlinedButton(onClick = onLlm, modifier = Modifier.fillMaxWidth()) {
+                        Text(UiText.t(LlmText.TITLE))
                     }
                 }
             }

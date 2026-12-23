@@ -28,6 +28,10 @@ targets:
         # Compose Multiplatform 要求（120Hz 螢幕的畫面更新率）
         CADisableMinimumFrameDurationOnPhone: true
         ITSAppUsesNonExemptEncryption: false
+        # 地端 / Tailscale 的 LLM 常是 http://，位址由使用者輸入；NSAllowsLocalNetworking 不含 Tailscale 的 100.x
+        NSAppTransportSecurity:
+          NSAllowsArbitraryLoads: true
+        NSLocalNetworkUsageDescription: 用來連線你在「AI 模型設定」填寫的區域網路 LLM 伺服器。
         UISupportedInterfaceOrientations:
           - UIInterfaceOrientationPortrait
           - UIInterfaceOrientationLandscapeLeft
