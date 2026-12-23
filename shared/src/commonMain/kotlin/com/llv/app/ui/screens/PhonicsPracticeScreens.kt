@@ -109,7 +109,7 @@ fun PhonicsSetupScreen(state: AppState, onBack: () -> Unit, onStart: () -> Unit)
                 PhonicsGroup.entries.filter { it.lang == lang }.forEach { group ->
                     val keys = PhonicsQuiz.rangesOf(group)
                     ChipRow {
-                        TagChip(group.names.getValue(UiText.current), selected = ranges.containsAll(keys)) { toggle(keys) }
+                        TagChip(UiText.t(group.names), selected = ranges.containsAll(keys)) { toggle(keys) }
                         // 日文可以只選某幾行（只有一行的不必再列）
                         if (keys.size > 1) keys.forEach { k ->
                             TagChip(k.substringAfter('/'), selected = k in ranges) { toggle(setOf(k)) }

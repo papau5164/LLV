@@ -1,6 +1,6 @@
 package com.llv.app.data
 
-/** 四種語言的基礎音內容。每行一個符號，欄位以 | 分隔；格式由 PhonicsDataTest 檢查。 */
+/** 各語言的基礎音內容。每行一個符號，欄位以 | 分隔；格式由 PhonicsDataTest 檢查。 */
 object PhonicsData {
     // 大寫 小寫|KK 音標|例詞|日|繁|簡
     private const val LETTERS = """
@@ -301,6 +301,72 @@ mà|ㄇㄚˋ|骂
 ma|˙ㄇㄚ|吗,嘛
 """
 
+    // 韓文字母|羅馬拼音|送給 TTS 的音節（逗號後為候選）|例詞|例詞拼音|英|日|繁|簡
+    // ㅐ/ㅔ、ㅒ/ㅖ、ㅙ/ㅚ/ㅞ 現代發音相同：送同一個音，出題時才不會同時當選項
+    private const val KO_VOWELS = """
+ㅏ|a|아|아이|ai|child|子ども|小孩|小孩
+ㅑ|ya|야|야구|yagu|baseball|野球|棒球|棒球
+ㅓ|eo|어|어머니|eomeoni|mother|お母さん|母親|母亲
+ㅕ|yeo|여|여름|yeoreum|summer|夏|夏天|夏天
+ㅗ|o|오|오이|oi|cucumber|きゅうり|小黃瓜|黄瓜
+ㅛ|yo|요|요리|yori|cooking|料理|烹飪|烹饪
+ㅜ|u|우|우유|uyu|milk|牛乳|牛奶|牛奶
+ㅠ|yu|유|유리|yuri|glass|ガラス|玻璃|玻璃
+ㅡ|eu|으|음식|eumsik|food|食べ物|食物|食物
+ㅣ|i|이|이름|ireum|name|名前|名字|名字
+"""
+
+    // ㅇ 在字首不發音、在字尾唸 ng，所以唸「응」
+    private const val KO_CONSONANTS = """
+ㄱ|g/k|가|가방|gabang|bag|かばん|包包|包
+ㄴ|n|나|나무|namu|tree|木|樹|树
+ㄷ|d/t|다|다리|dari|leg|脚|腿|腿
+ㄹ|r/l|라|라면|ramyeon|instant noodles|ラーメン|泡麵|方便面
+ㅁ|m|마|머리|meori|head|頭|頭|头
+ㅂ|b/p|바|바다|bada|sea|海|海|海
+ㅅ|s|사|사과|sagwa|apple|りんご|蘋果|苹果
+ㅇ|-/ng|응|강|gang|river|川|河|河
+ㅈ|j|자|지도|jido|map|地図|地圖|地图
+ㅊ|ch|차|친구|chingu|friend|友だち|朋友|朋友
+ㅋ|k|카|코|ko|nose|鼻|鼻子|鼻子
+ㅌ|t|타|토끼|tokki|rabbit|うさぎ|兔子|兔子
+ㅍ|p|파|포도|podo|grape|ぶどう|葡萄|葡萄
+ㅎ|h|하|하늘|haneul|sky|空|天空|天空
+"""
+
+    private const val KO_TENSE = """
+ㄲ|kk|까|꽃|kkot|flower|花|花|花
+ㄸ|tt|따|딸기|ttalgi|strawberry|いちご|草莓|草莓
+ㅃ|pp|빠|빵|ppang|bread|パン|麵包|面包
+ㅆ|ss|싸|쓰레기|sseuregi|trash|ごみ|垃圾|垃圾
+ㅉ|jj|짜|찌개|jjigae|stew|チゲ|韓式燉鍋|韩式炖锅
+"""
+
+    private const val KO_DIPHTHONGS = """
+ㅐ|ae|에,애|배|bae|pear|梨|梨子|梨
+ㅔ|e|에|가게|gage|shop|店|商店|商店
+ㅒ|yae|예,얘|얘기|yaegi|talk|話|聊天|聊天
+ㅖ|ye|예|예약|yeyak|reservation|予約|預約|预约
+ㅘ|wa|와|과자|gwaja|snack|お菓子|零食|零食
+ㅙ|wae|웨,왜|돼지|dwaeji|pig|豚|豬|猪
+ㅚ|oe|웨,외|외국|oeguk|foreign country|外国|外國|外国
+ㅞ|we|웨|웨이터|weiteo|waiter|ウェイター|服務生|服务员
+ㅝ|wo|워|원숭이|wonsungi|monkey|猿|猴子|猴子
+ㅟ|wi|위|귀|gwi|ear|耳|耳朵|耳朵
+ㅢ|ui|의|의사|uisa|doctor|医者|醫生|医生
+"""
+
+    // 收尾音只有七種實際發音，用「아＋收尾音」表示
+    private const val KO_FINALS = """
+악|-k|악|국|guk|soup|スープ|湯|汤
+안|-n|안|손|son|hand|手|手|手
+앋|-t|앋|옷|ot|clothes|服|衣服|衣服
+알|-l|알|물|mul|water|水|水|水
+암|-m|암|밤|bam|night|夜|晚上|晚上
+압|-p|압|밥|bap|cooked rice|ご飯|飯|饭
+앙|-ng|앙|방|bang|room|部屋|房間|房间
+"""
+
     /** 全部符號，依語言與分類排序。 */
     val all: List<PhonicsItem> by lazy {
         letters() +
@@ -314,7 +380,12 @@ ma|˙ㄇㄚ|吗,嘛
             chinese(PhonicsGroup.ZH_TONES, ZHUYIN_TONES) +
             chinese(PhonicsGroup.PY_INITIALS, PINYIN_INITIALS) +
             chinese(PhonicsGroup.PY_FINALS, PINYIN_FINALS) +
-            chinese(PhonicsGroup.PY_TONES, PINYIN_TONES)
+            chinese(PhonicsGroup.PY_TONES, PINYIN_TONES) +
+            hangul(PhonicsGroup.KO_VOWELS, KO_VOWELS) +
+            hangul(PhonicsGroup.KO_CONSONANTS, KO_CONSONANTS) +
+            hangul(PhonicsGroup.KO_TENSE, KO_TENSE) +
+            hangul(PhonicsGroup.KO_DIPHTHONGS, KO_DIPHTHONGS) +
+            hangul(PhonicsGroup.KO_FINALS, KO_FINALS)
     }
 
     fun of(lang: Lang): List<PhonicsItem> = all.filter { it.lang == lang }
@@ -381,6 +452,22 @@ ma|˙ㄇㄚ|吗,嘛
             alt = "",
             reading = f[1],
             speech = if (group.lang == Lang.ZH) candidates + f[0] else candidates
+        )
+    }
+
+    private fun hangul(group: PhonicsGroup, raw: String) = rows(raw).map { line ->
+        val f = line.split('|')
+        PhonicsItem(
+            id = "${Lang.KO.code}:${f[0]}",
+            group = group,
+            symbol = f[0],
+            alt = "",
+            reading = f[1],
+            speech = f[2].split(','),
+            example = PhonicsExample(
+                f[3], f[4],
+                mapOf(Lang.EN to f[5], Lang.JA to f[6], Lang.ZH to f[7], Lang.ZH_HANS to f[8], Lang.KO to f[3])
+            )
         )
     }
 

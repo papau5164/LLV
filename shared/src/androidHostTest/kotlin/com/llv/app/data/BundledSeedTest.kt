@@ -18,6 +18,9 @@ class BundledSeedTest {
         assertTrue(seed.words.all { SeedMerger.isBuiltInWord(it.id) })
         assertTrue(seed.tags.all { it.builtIn && it.id < SeedMerger.USER_TAG_ID_START })
         assertTrue(seed.words.all { w -> w.tags.isNotEmpty() && w.tags.all { it in seed.tagIds } })
-        assertTrue(seed.words.all { w -> Lang.entries.all { w.hasText(it) } })
+        for (lang in Lang.entries) {
+            assertEquals(emptyList(), seed.words.filter { !it.hasText(lang) || it.reading(lang).isBlank() }.map { it.id }, "$lang 缺少單字或讀音")
+            assertTrue(seed.tags.all { !it.names[lang].isNullOrBlank() }, "$lang 缺少標籤名稱")
+        }
     }
 }

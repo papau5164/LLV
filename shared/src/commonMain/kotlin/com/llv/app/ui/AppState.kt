@@ -178,7 +178,7 @@ class AppState(platform: Platform, private val handle: SavedStateHandle) : ViewM
     /** 上次選的練習範圍；第一次使用時預設第一個分類。 */
     fun phonicsRanges(lang: Lang): Set<String> =
         prefs.getString("phonics_ranges_${lang.name}")?.split(',')?.filterTo(LinkedHashSet()) { it.isNotEmpty() }
-            ?: PhonicsQuiz.rangesOf(PhonicsGroup.entries.first { it.lang == lang })
+            ?: PhonicsGroup.entries.firstOrNull { it.lang == lang }?.let(PhonicsQuiz::rangesOf).orEmpty()
 
     fun savePhonicsRanges(lang: Lang, ranges: Set<String>) =
         prefs.putString("phonics_ranges_${lang.name}", ranges.joinToString(","))
@@ -232,7 +232,9 @@ class AppState(platform: Platform, private val handle: SavedStateHandle) : ViewM
      */
     private fun favoriteTag(): Tag? =
         prefs.getString(KEY_FAVORITE_TAG)?.toLongOrNull()?.let { tagById[it] }
-            ?: tags.firstOrNull { t -> t.names.any { (l, name) -> name == ChatText.FAVORITE_TAG[l] } }
+            ?: tags.firstOrNull { t -> t.names.any { (l, name) -> name == favoriteNames[l] } }
+
+    private val favoriteNames by lazy { UiText.allLanguages(ChatText.FAVORITE_TAG) }
 
     fun isPhraseSaved(lang: Lang, text: String): Boolean {
         val tag = favoriteTag() ?: return false
@@ -242,7 +244,7 @@ class AppState(platform: Platform, private val handle: SavedStateHandle) : ViewM
     /** 把對話中的句子存進單字庫，跟單字一起複習；標籤第一次使用時建立。 */
     fun savePhrase(lang: Lang, text: String, reading: String, explain: Lang, translation: String) {
         if (isPhraseSaved(lang, text)) return
-        val tag = favoriteTag() ?: Tag(nextTagId(), ChatText.FAVORITE_TAG).also { upsertTag(it) }
+        val tag = favoriteTag() ?: Tag(nextTagId(), favoriteNames).also { upsertTag(it) }
         prefs.putString(KEY_FAVORITE_TAG, tag.id.toString())
         val forms = mapOf(lang to WordForm(text.trim(), reading.trim()), explain to WordForm(translation.trim()))
         upsert(Word(nextId(), forms, setOf(tag.id)))

@@ -1,0 +1,3 @@
+NSMicrophoneUsageDescription = "Used to turn your spoken replies into text in conversation practice while you hold the button.";
+NSSpeechRecognitionUsageDescription = "Turns what you say into text so you can reply in conversation practice.";
+NSLocalNetworkUsageDescription = "Used to connect to an AI server on your local network that you set up in the app.";

@@ -100,13 +100,13 @@ fun ChatSetupScreen(state: AppState, onBack: () -> Unit, onSettings: () -> Unit,
                 Label(ChatText.LEVEL)
                 ChipRow {
                     ChatLevel.entries.forEach { l ->
-                        TagChip(l.names.getValue(UiText.current), selected = l == level) { level = l }
+                        TagChip(UiText.t(l.names), selected = l == level) { level = l }
                     }
                 }
                 Label(ChatText.SCENARIO)
                 ChipRow {
                     ChatScenario.entries.forEach { s ->
-                        TagChip("${s.icon} ${s.names.getValue(UiText.current)}", selected = s == scenario) { scenario = s }
+                        TagChip("${s.icon} ${UiText.t(s.names)}", selected = s == scenario) { scenario = s }
                     }
                 }
                 if (ready) {
@@ -123,11 +123,11 @@ fun ChatSetupScreen(state: AppState, onBack: () -> Unit, onSettings: () -> Unit,
                     Card(Modifier.fillMaxWidth().clickable { onOpen(c.id) }) {
                         Row(Modifier.padding(start = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                             Column(Modifier.weight(1f).padding(vertical = 8.dp)) {
-                                Text("${c.scenario.icon} ${c.scenario.names.getValue(UiText.current)}")
+                                Text("${c.scenario.icon} ${UiText.t(c.scenario.names)}")
                                 Text(
                                     listOfNotNull(
                                         UiText.langLabel(c.lang),
-                                        c.level.names.getValue(UiText.current),
+                                        UiText.t(c.level.names),
                                         c.averageScore?.let { UiText.t(ChatText.AVERAGE, it) }
                                     ).joinToString("・"),
                                     style = MaterialTheme.typography.bodySmall
@@ -193,7 +193,7 @@ fun ChatScreen(state: AppState, id: Long, onBack: () -> Unit) {
 
     Scaffold(
         topBar = {
-            PhonicsTopBar(c.scenario.names.getValue(UiText.current), onBack) {
+            PhonicsTopBar(UiText.t(c.scenario.names), onBack) {
                 IconButton(onClick = {
                     state.chatSpeak = !state.chatSpeak
                     if (!state.chatSpeak) state.speaker.stop()
@@ -427,7 +427,7 @@ private fun InputBar(state: AppState, c: Conversation, enabled: Boolean) {
                         speech.start(
                             c.lang,
                             // 接在已輸入的文字後面，可以分幾次說
-                            onText = { heard -> text = if (text.isBlank()) heard else text.trimEnd() + (if (c.lang == Lang.EN) " " else "") + heard },
+                            onText = { heard -> text = if (text.isBlank()) heard else text.trimEnd() + (if (c.lang.spaced) " " else "") + heard },
                             onError = { error = it }
                         )
                         try {

@@ -16,13 +16,19 @@ enum class PhonicsGroup(val lang: Lang, val names: Map<Lang, String>) {
 
     PY_INITIALS(Lang.ZH_HANS, names("Initials", "声母", "聲母", "声母")),
     PY_FINALS(Lang.ZH_HANS, names("Finals", "韻母", "韻母", "韵母")),
-    PY_TONES(Lang.ZH_HANS, names("Tones", "声調", "聲調", "声调"))
+    PY_TONES(Lang.ZH_HANS, names("Tones", "声調", "聲調", "声调")),
+
+    KO_VOWELS(Lang.KO, names("Vowels", "母音", "母音", "元音")),
+    KO_CONSONANTS(Lang.KO, names("Consonants", "子音", "子音", "辅音")),
+    KO_TENSE(Lang.KO, names("Tense consonants", "濃音", "雙子音（緊音）", "紧音")),
+    KO_DIPHTHONGS(Lang.KO, names("Compound vowels", "合成母音", "複合母音", "复合元音")),
+    KO_FINALS(Lang.KO, names("Final consonants (batchim)", "終声（パッチム）", "收尾音（終聲）", "收音（终声）"))
 }
 
 private fun names(en: String, ja: String, zh: String, hans: String) =
     mapOf(Lang.EN to en, Lang.JA to ja, Lang.ZH to zh, Lang.ZH_HANS to hans)
 
-/** 例詞：[text] 原文、[reading] 讀音（日文假名）、[meanings] 各 App 語系的意思。 */
+/** 例詞：[text] 原文、[reading] 讀音（日文假名）、[meanings] 各 App 語系的意思（其他語言在語言檔）。 */
 data class PhonicsExample(val text: String, val reading: String, val meanings: Map<Lang, String>)
 
 /**
@@ -39,7 +45,7 @@ data class PhonicsItem(
     val symbol: String,
     /** 對應的另一種寫法：小寫字母／片假名；沒有則空字串。 */
     val alt: String,
-    /** 讀音標示：英文 KK 音標、日文羅馬字、注音對應的拼音、拼音對應的注音。 */
+    /** 讀音標示：英文 KK 音標、日文羅馬字、注音對應的拼音、拼音對應的注音、韓文羅馬拼音。 */
     val reading: String,
     val speech: List<String>,
     /** 表格的列（例如「か行」）；沒有分列的為空字串。 */

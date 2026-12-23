@@ -15,10 +15,10 @@ object ChatText {
     val FAVORITE_TAG = s("Saved phrases", "会話のお気に入り", "對話收藏", "对话收藏")
 
     val PRIVACY = s(
-        "Your conversation is sent to the AI service you set up. History is kept only on this device.",
-        "会話の内容は設定した AI サービスに送信されます。履歴はこの端末にだけ保存されます。",
-        "對話內容會送到你設定的 AI 服務；對話紀錄只存在這台裝置。",
-        "对话内容会发送到你设置的 AI 服务；对话记录只存在这台设备。"
+        "Your conversation is sent to the AI service you set up. History is kept only on this device. The AI can make mistakes in its explanations.",
+        "会話の内容は設定した AI サービスに送信されます。履歴はこの端末にだけ保存されます。AI の説明は間違っていることがあります。",
+        "對話內容會送到你設定的 AI 服務；對話紀錄只存在這台裝置。AI 的評分與說明可能有錯，僅供參考。",
+        "对话内容会发送到你设置的 AI 服务；对话记录只存在这台设备。AI 的评分与说明可能有错，仅供参考。"
     )
     val NEED_MODEL = s(
         "Choose a model for both conversation and scoring first.", "先に会話用と採点用のモデルを選んでください。",

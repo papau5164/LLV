@@ -22,8 +22,8 @@ class CrossPlatformTest {
     fun everyUiString_formatsWithoutLeftovers() {
         // 每個帶參數的字串代入參數後不應殘留 %…$
         val samples = listOf(UiText.LIST_TITLE, UiText.TTS_MISSING, UiText.IMPORT_CONFIRM_MSG)
-        for (s in samples) for (lang in Lang.entries) {
-            val out = UiText.format(s.getValue(lang), arrayOf("x", "y", "z"))
+        for (s in samples) for ((_, text) in UiText.allLanguages(s).also { assertEquals(Lang.entries.toSet(), it.keys) }) {
+            val out = UiText.format(text, arrayOf("x", "y", "z"))
             assertEquals(false, Regex("""%\d+\$""").containsMatchIn(out), out)
         }
     }

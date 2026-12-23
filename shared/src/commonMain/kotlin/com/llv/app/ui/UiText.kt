@@ -8,6 +8,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
 import com.llv.app.data.Lang
+import com.llv.app.i18n.LanguagePacks
 import com.llv.app.platform.systemLocale
 
 /** 啟用狀態的綠色（跨畫面共用）。 */
@@ -34,18 +35,23 @@ object UiText {
         current = lang
     }
 
-    /** 系統語偵測：ja→日文；zh→CN/SG 簡中、其餘繁中；其他→英文。 */
+    /** 系統語偵測：zh→CN/SG 簡中、其餘繁中；其他語言比對語言代碼；不支援的→英文。 */
     fun systemLang(): Lang {
         val (language, country) = systemLocale()
-        return when (language) {
-            "ja" -> Lang.JA
-            "zh" -> if (country.uppercase() in setOf("CN", "SG")) Lang.ZH_HANS else Lang.ZH
-            else -> Lang.EN
-        }
+        if (language == "zh") return if (country.uppercase() in setOf("CN", "SG")) Lang.ZH_HANS else Lang.ZH
+        return Lang.entries.firstOrNull { it.code == language } ?: Lang.EN
     }
 
     /** 取字串：目前 UI 語系 → 英文 fallback。 */
-    private fun pick(s: Map<Lang, String>): String = s[current] ?: s[Lang.EN] ?: ""
+    /** 指定語言的文字：字串本身 → 語言檔 → null。 */
+    private fun find(s: Map<Lang, String>, lang: Lang): String? =
+        s[lang] ?: s[Lang.EN]?.let { LanguagePacks.find(lang, it) }
+
+    private fun pick(s: Map<Lang, String>): String = find(s, current) ?: s[Lang.EN] ?: ""
+
+    /** 補上語言檔的翻譯，得到所有語言的文字（要存進使用者資料時用）。 */
+    fun allLanguages(s: Map<Lang, String>): Map<Lang, String> =
+        Lang.entries.mapNotNull { l -> find(s, l)?.let { l to it } }.toMap()
 
     fun t(s: Map<Lang, String>) = pick(s)
     fun t(s: Map<Lang, String>, vararg args: Any) = format(pick(s), args)
@@ -82,6 +88,10 @@ object UiText {
         Lang.ZH_HANS to mapOf(
             Lang.EN to "Chinese (Simplified)", Lang.JA to "中国語（簡体字）",
             Lang.ZH to "中文(簡)", Lang.ZH_HANS to "中文(简)"
+        ),
+        Lang.KO to mapOf(
+            Lang.EN to "Korean", Lang.JA to "韓国語",
+            Lang.ZH to "韓文", Lang.ZH_HANS to "韩文"
         )
     )
 
@@ -101,6 +111,10 @@ object UiText {
         Lang.ZH_HANS to mapOf(
             Lang.EN to "Pinyin", Lang.JA to "ピンイン",
             Lang.ZH to "拼音", Lang.ZH_HANS to "拼音"
+        ),
+        Lang.KO to mapOf(
+            Lang.EN to "Romanization", Lang.JA to "ローマ字表記",
+            Lang.ZH to "羅馬拼音", Lang.ZH_HANS to "罗马拼音"
         )
     )
 

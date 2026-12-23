@@ -126,7 +126,7 @@ fun PhonicsScreen(state: AppState, onBack: () -> Unit, onPractice: () -> Unit) {
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             items.groupBy { it.group }.forEach { (group, groupItems) ->
-                Text(group.names.getValue(UiText.current), style = MaterialTheme.typography.titleMedium)
+                Text(UiText.t(group.names), style = MaterialTheme.typography.titleMedium)
                 SymbolTable(groupItems) { item, modifier ->
                     SymbolCell(item, alt, mastery.getValue(item.id), item.id == selectedId, modifier) {
                         selectedId = item.id
@@ -281,7 +281,7 @@ internal fun PhonicsExampleLine(state: AppState, item: PhonicsItem) {
     val text = if (ex == null) item.speech.first() else buildString {
         append(ex.text)
         if (ex.reading.isNotEmpty() && ex.reading != ex.text) append("（${ex.reading}）")
-        ex.meanings.getValue(UiText.current).takeIf { it != ex.text }?.let { append("  $it") }
+        UiText.t(ex.meanings).takeIf { it != ex.text }?.let { append("  $it") }
     }
     Text(
         "${UiText.t(if (ex == null) PhonicsText.SOUNDS_LIKE else PhonicsText.EXAMPLE)}：$text",

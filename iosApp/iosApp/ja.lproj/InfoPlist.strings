@@ -1,0 +1,3 @@
+NSMicrophoneUsageDescription = "会話練習でボタンを押している間、話した内容を文字に変換するために使います。";
+NSSpeechRecognitionUsageDescription = "話した内容を文字に変換し、会話練習の返事に使います。";
+NSLocalNetworkUsageDescription = "「AI モデル設定」で登録したローカルネットワーク上の AI サーバーへの接続に使います。";

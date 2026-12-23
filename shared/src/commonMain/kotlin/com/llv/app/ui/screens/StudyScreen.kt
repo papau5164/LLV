@@ -67,7 +67,6 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.llv.app.data.Lang
-import com.llv.app.data.Script
 import com.llv.app.data.QuizSession
 import com.llv.app.data.Word
 import com.llv.app.data.WordStats
@@ -411,7 +410,7 @@ fun StudyScreen(
                 // 標籤行：「標籤:XXX、XXX」（自卡片答案面移出）
                 val cardTagNames = state.tagNamesOf(word)
                 if (cardTagNames.isNotEmpty()) {
-                    val tagSep = if (UiText.current.script == Script.LATIN) ", " else "、"
+                    val tagSep = if (UiText.current.spaced) ", " else "、"
                     Text(
                         "${UiText.t(UiText.TAGS)}: ${cardTagNames.joinToString(tagSep)}",
                         style = MaterialTheme.typography.labelSmall,
@@ -751,11 +750,11 @@ private fun FlashCard(
                     blocks = 2
                 )
             }
-            // 提示文字：貼卡片左側；拉丁文字轉90度、CJK 直寫；有聲綠/靜音紅
+            // 提示文字：貼卡片左側；用空格分詞的文字轉90度、中日文直寫；有聲綠/靜音紅
             val hintText = if (soundOn) UiText.t(UiText.TAP_TO_SPEAK) else UiText.t(UiText.SILENT_MODE)
             val hintColor = if (soundOn) SoundOnGreen else MaterialTheme.colorScheme.error
-            if (UiText.current.script == Script.LATIN) {
-                // 拉丁文字（英/西…）：轉90度直放左緣（graphicsLayer 旋轉＋平移補正貼邊）
+            if (UiText.current.spaced) {
+                // 用空格分詞的文字（英/韓…）：轉90度直放左緣（graphicsLayer 旋轉＋平移補正貼邊）
                 Text(
                     hintText,
                     style = MaterialTheme.typography.bodySmall,

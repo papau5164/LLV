@@ -14,7 +14,9 @@ class PhonicsDataTest {
             PhonicsGroup.JA_HANDAKUON to 5, PhonicsGroup.JA_YOON to 33,
             PhonicsGroup.ZH_INITIALS to 21, PhonicsGroup.ZH_MEDIALS to 3,
             PhonicsGroup.ZH_FINALS to 13, PhonicsGroup.ZH_TONES to 5,
-            PhonicsGroup.PY_INITIALS to 23, PhonicsGroup.PY_FINALS to 36, PhonicsGroup.PY_TONES to 5
+            PhonicsGroup.PY_INITIALS to 23, PhonicsGroup.PY_FINALS to 36, PhonicsGroup.PY_TONES to 5,
+            PhonicsGroup.KO_VOWELS to 10, PhonicsGroup.KO_CONSONANTS to 14, PhonicsGroup.KO_TENSE to 5,
+            PhonicsGroup.KO_DIPHTHONGS to 11, PhonicsGroup.KO_FINALS to 7
         )
         assertEquals(expected, PhonicsData.all.groupingBy { it.group }.eachCount())
     }
@@ -36,8 +38,23 @@ class PhonicsDataTest {
             val ex = item.example!!
             val source = ex.reading.ifBlank { ex.text.uppercase() }
             assertTrue(item.symbol in source || item.alt in source, "${item.id} 例詞 $source 不含符號")
-            assertEquals(Lang.entries.toSet(), ex.meanings.keys, item.id)
             assertTrue(ex.meanings.values.none { it.isBlank() }, item.id)
+        }
+    }
+
+    /** 把韓文音節拆成 初聲、中聲、終聲，確認例詞真的含有該符號。 */
+    @Test
+    fun hangulExamples_containSymbol() {
+        val ini = "ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ"
+        val vow = "ㅏㅐㅑㅒㅓㅔㅕㅖㅗㅘㅙㅚㅛㅜㅝㅞㅟㅠㅡㅢㅣ"
+        // 終聲的七種代表音（索引為 Unicode 終聲序號）
+        val sounds = ",k,k,k,n,n,n,t,l,k,m,l,l,l,p,l,m,p,p,t,t,ng,t,t,k,t,p,t".split(',')
+        for (item in PhonicsData.of(Lang.KO)) {
+            val syllables = item.example!!.text.map { it - '가' }
+            val found = if (item.group == PhonicsGroup.KO_FINALS) syllables.any { "-" + sounds[it % 28] == item.reading }
+            else syllables.any { item.symbol == ini[it / 588].toString() || item.symbol == vow[it % 588 / 28].toString() } ||
+                (item.symbol == "ㅇ" && syllables.any { it % 28 == 21 })
+            assertTrue(found, "${item.id} 例詞 ${item.example!!.text}")
         }
     }
 

@@ -3,6 +3,7 @@
 name: LLV
 options:
   bundleIdPrefix: com.llv
+  developmentLanguage: en
   deploymentTarget:
     iOS: "16.0"
 settings:
@@ -31,9 +32,10 @@ targets:
         # 地端 / Tailscale 的 LLM 常是 http://，位址由使用者輸入；NSAllowsLocalNetworking 不含 Tailscale 的 100.x
         NSAppTransportSecurity:
           NSAllowsArbitraryLoads: true
-        NSMicrophoneUsageDescription: 對話訓練時按住按鈕說話，把你的回答轉成文字。
-        NSSpeechRecognitionUsageDescription: 把你說的話轉成文字，用來回答對話訓練的句子。
-        NSLocalNetworkUsageDescription: 用來連線你在「AI 模型設定」填寫的區域網路 LLM 伺服器。
+        # 以下說明的各語言版本在 iosApp/<語言>.lproj/InfoPlist.strings
+        NSMicrophoneUsageDescription: Used to turn your spoken replies into text in conversation practice while you hold the button.
+        NSSpeechRecognitionUsageDescription: Turns what you say into text so you can reply in conversation practice.
+        NSLocalNetworkUsageDescription: Used to connect to an AI server on your local network that you set up in the app.
         UISupportedInterfaceOrientations:
           - UIInterfaceOrientationPortrait
           - UIInterfaceOrientationLandscapeLeft

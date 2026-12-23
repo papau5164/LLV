@@ -135,4 +135,60 @@ class SeedMergerTest {
         assertTrue(s.stats.isEmpty())
         assertTrue(s.statsChanged)
     }
+
+    // ---- 新種子加入新語言（v5 → v6 加入韓文）----
+
+    private fun forms(vararg f: Pair<Lang, String>) = f.toMap().mapValues { WordForm(it.value) }
+    private val koreanSeed = Seed(
+        6,
+        listOf(
+            Word(1, forms(Lang.EN to "water", Lang.ZH to "水", Lang.KO to "물"), setOf(1)),
+            Word(2, forms(Lang.EN to "tea", Lang.ZH to "茶", Lang.KO to "차"), setOf(1)),
+            Word(3, forms(Lang.EN to "milk", Lang.ZH to "牛奶", Lang.KO to "우유"), setOf(1))
+        ),
+        listOf(Tag(1, mapOf(Lang.EN to "Drink", Lang.ZH to "飲料", Lang.KO to "음료"), builtIn = true))
+    )
+    private val oldTags = listOf(Tag(1, mapOf(Lang.EN to "Drink", Lang.ZH to "喝的"), builtIn = true))
+    private val oldWords = listOf(
+        Word(1, forms(Lang.EN to "water", Lang.ZH to "水"), setOf(1)),
+        Word(2, forms(Lang.EN to "tea", Lang.ZH to "茶葉"), setOf(1)), // 只改中文
+        Word(3, forms(Lang.EN to "cola", Lang.ZH to "可樂"), setOf(1)) // 改成別的字
+    )
+
+    private fun assertKoreanAdded(r: StoreState) {
+        val w = r.words.words.associateBy { it.id }
+        assertEquals("물", w.getValue(1).text(Lang.KO))
+        assertEquals("茶葉" to "차", w.getValue(2).let { it.text(Lang.ZH) to it.text(Lang.KO) }, "保留修改並補上韓文")
+        assertEquals("可樂" to "", w.getValue(3).let { it.text(Lang.ZH) to it.text(Lang.KO) }, "已改成別的字，不補錯的翻譯")
+        val tag = r.tags.tags.single()
+        assertEquals("喝的" to "음료", tag.names[Lang.ZH] to tag.names[Lang.KO])
+    }
+
+    @Test
+    fun newLanguage_isAddedToEditedWords() = assertKoreanAdded(
+        SeedMerger.reconcile(
+            koreanSeed, WordsDoc(oldWords, 5, editedBuiltIns = setOf(2, 3)), TagsDoc(oldTags, editedBuiltIns = setOf(1)),
+            null, Lang.EN to Lang.ZH
+        )
+    )
+
+    /** 舊格式沒有編輯紀錄，直接升級到新種子時也不能蓋掉使用者的修改。 */
+    @Test
+    fun oldFormat_directUpgrade_keepsEdits() {
+        val r = SeedMerger.reconcile(
+            koreanSeed, WordsDoc(oldWords.dropLast(1), 5, formatVersion = 5), TagsDoc(oldTags), null, Lang.EN to Lang.ZH
+        )
+        assertEquals("茶葉" to "차", r.words.words.first { it.id == 2L }.let { it.text(Lang.ZH) to it.text(Lang.KO) })
+        assertEquals("喝的", r.tags.tags.single().names[Lang.ZH])
+        assertEquals(setOf(3L), r.words.deletedBuiltIns, "刪除的不復活")
+        assertEquals(2, r.words.words.size)
+    }
+
+    /** 之後的升級：使用者自己清空的韓文不會被填回來。 */
+    @Test
+    fun laterUpgrade_doesNotRefillClearedLanguage() {
+        val stored = koreanSeed.words.map { if (it.id == 1L) it.copy(forms = it.forms - Lang.KO) else it }
+        val r = SeedMerger.mergeWords(WordsDoc(stored, 6, editedBuiltIns = setOf(1)), koreanSeed.copy(version = 7))
+        assertEquals("", r.words.first { it.id == 1L }.text(Lang.KO))
+    }
 }

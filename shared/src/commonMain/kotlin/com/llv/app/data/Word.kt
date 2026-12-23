@@ -1,30 +1,42 @@
 package com.llv.app.data
 
 
-/** 文字系統：決定提示文字方向等（CJK 直排／拉丁文字旋轉）。 */
-enum class Script { CJK, LATIN }
-
 /**
- * 語言中繼資料：所有語言相關的靜態資訊集中在這裡。
- * 新增語言只需加一個 enum 值並補齊中繼資料，不必修改各畫面的 when 分支。
+ * 語言中繼資料：所有語言相關的靜態資訊集中在這裡，畫面不針對個別語言寫分支。
+ * 新增語言的完整步驟見 docs/新增語言.md；缺少的內容會由單元測試指出。
+ *
+ * 列舉名稱會存進使用者設定與紀錄，發布後不可更改。
  */
 enum class Lang(
-    val code: String,          // IETF 語言代碼（同時作為 JSON key）
-    val label: String,         // 本名（語言自身名稱，不隨 UI 語系）
-    val flag: String,          // 國旗 emoji
-    val shortCode: String,     // 英文簡稱（國旗关闭時顯示）
-    val ttsTag: String,        // TTS 發音語言（BCP 47；Android Locale / iOS AVSpeechSynthesisVoice 共用）
-    val script: Script,        // 文字系統
-    val speakReading: Boolean, // 發音時是否優先使用讀音（如日文假名）
-    val hello: String          // 語音回饋用的問候語（該語言自身）
+    /** IETF 語言代碼（同時作為 JSON key；系統語言也用它比對）。 */
+    val code: String,
+    /** 本名（語言自身名稱，不隨 UI 語系）。 */
+    val label: String,
+    /** 國旗 emoji。 */
+    val flag: String,
+    /** 英文簡稱（國旗關閉時顯示）。 */
+    val shortCode: String,
+    /** 發音與語音辨識的語言（BCP 47；Android / iOS 共用）。 */
+    val ttsTag: String,
+    /** 詞與詞之間用空格（英文、韓文）；否則為連寫的文字（中、日文），提示文字可逐字直排。 */
+    val spaced: Boolean,
+    /** 發音時是否優先使用讀音（如日文假名）。 */
+    val speakReading: Boolean,
+    /** 語音回饋用的問候語（該語言自身）。 */
+    val hello: String,
+    /** 給 LLM 的語言名稱（英文）。 */
+    val promptName: String,
+    /** 要求 LLM 為句子附上的讀音；null＝不需要。 */
+    val promptReading: String? = null
 ) {
-    EN("en", "English", "🇬🇧", "EN", "en-US", Script.LATIN, false, "Hello"),
-    JA("ja", "日本語", "🇯🇵", "JP", "ja-JP", Script.CJK, true, "こんにちは"),
-    ZH("zh", "中文", "🇹🇼", "TC", "zh-TW", Script.CJK, false, "哈囉"),
-    ZH_HANS("zh-Hans", "简中", "🇨🇳", "SC", "zh-CN", Script.CJK, false, "你好")
+    EN("en", "English", "🇬🇧", "EN", "en-US", true, false, "Hello", "English"),
+    JA("ja", "日本語", "🇯🇵", "JP", "ja-JP", false, true, "こんにちは", "Japanese", "the whole sentence in hiragana"),
+    ZH("zh", "中文", "🇹🇼", "TC", "zh-TW", false, false, "哈囉", "Traditional Chinese as used in Taiwan"),
+    ZH_HANS("zh-Hans", "简中", "🇨🇳", "SC", "zh-CN", false, false, "你好", "Simplified Chinese (Mandarin)"),
+    KO("ko", "한국어", "🇰🇷", "KR", "ko-KR", true, false, "안녕하세요", "Korean", "the whole sentence in Revised Romanization")
 }
 
-/** 單一語言的單字文字＋讀音（如英文＋KK音標、日文＋假名、繁中＋注音、簡中＋拼音）。 */
+/** 單一語言的單字文字＋讀音（如英文＋KK音標、日文＋假名、繁中＋注音、簡中＋拼音、韓文＋羅馬拼音）。 */
 data class WordForm(val text: String = "", val reading: String = "")
 
 /**

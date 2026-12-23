@@ -1,6 +1,5 @@
 package com.llv.app.chat
 
-import com.llv.app.data.Lang
 import com.llv.app.llm.ChatMessage
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
@@ -14,16 +13,9 @@ object ChatPrompts {
     private const val MAX_HISTORY = 40
     private const val GRADE_CONTEXT = 6
 
-    fun langName(lang: Lang) = when (lang) {
-        Lang.EN -> "English"
-        Lang.JA -> "Japanese"
-        Lang.ZH -> "Traditional Chinese as used in Taiwan"
-        Lang.ZH_HANS -> "Simplified Chinese (Mandarin)"
-    }
-
     /** 下一句：角色扮演，不糾錯（評分另外處理）。 */
     fun nextLine(c: Conversation): List<ChatMessage> {
-        val lang = langName(c.lang)
+        val lang = c.lang.promptName
         val system = """
             You are role-playing with a language learner so they can practise spoken $lang.
             Scene: ${c.scenario.prompt}
@@ -42,9 +34,9 @@ object ChatPrompts {
 
     /** 評分：只評 [index] 這一句，前面幾句當作上下文。 */
     fun grade(c: Conversation, index: Int): List<ChatMessage> {
-        val lang = langName(c.lang)
-        val explain = langName(c.explain)
-        val reading = if (c.lang == Lang.JA) "the whole sentence in hiragana" else "an empty string"
+        val lang = c.lang.promptName
+        val explain = c.explain.promptName
+        val reading = c.lang.promptReading ?: "an empty string"
         val system = """
             You grade one line spoken by a learner of $lang in a role-play.
             Scene: ${c.scenario.prompt}
@@ -62,6 +54,8 @@ object ChatPrompts {
             - mistakes: each mistake and how to fix it, written in $explain; an empty array if there are none.
             - suggestions: better ways to say what the learner meant: plain (simple and correct), natural (how natives say it), formal (polite). Each text is in $lang; each translation is in $explain.
             - reading: $reading.
+            - Write mistakes and translations in natural, everyday $explain only, using only its normal script. Quote $lang words where needed, but do not mix in any other language. Translate the meaning, not word by word.
+            - Only list a mistake you are certain about.
         """.trimIndent()
         val context = c.turns.subList((index - GRADE_CONTEXT).coerceAtLeast(0), index)
             .joinToString("\n") { (if (it.fromUser) "Learner: " else "Partner: ") + it.text }
@@ -72,7 +66,7 @@ object ChatPrompts {
     }
 
     fun translate(c: Conversation, text: String) = listOf(
-        ChatMessage("system", "Translate the user's ${langName(c.lang)} text into ${langName(c.explain)}. Output only the translation."),
+        ChatMessage("system", "Translate the user's ${c.lang.promptName} text into ${c.explain.promptName}. Output only the translation."),
         ChatMessage("user", text)
     )
 

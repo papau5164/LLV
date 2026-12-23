@@ -1,0 +1,3 @@
+NSMicrophoneUsageDescription = "对话训练时按住按钮说话，把你的回答转成文字。";
+NSSpeechRecognitionUsageDescription = "把你说的话转成文字，用来回答对话训练的句子。";
+NSLocalNetworkUsageDescription = "用来连接你在“AI 模型设置”填写的局域网 LLM 服务器。";

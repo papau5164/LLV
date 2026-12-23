@@ -25,6 +25,12 @@ object SeedMerger {
     /** 使用者自建單字 id 起點；以下皆為內建單字（含歷代種子）。 */
     const val USER_WORD_ID_START = 10_001L
 
+    /**
+     * 從這一版種子起，既有語言的內容沒有改過（之後只新增語言）。
+     * 舊格式的資料沒有「編輯/刪除」紀錄，內容相同才能跟新種子比對推算；修改既有內容時要調成新版號。
+     */
+    const val SAME_CONTENT_SINCE = 5
+
     /** 使用者自建標籤 id 起點。 */
     const val USER_TAG_ID_START = 100L
 
@@ -77,12 +83,12 @@ object SeedMerger {
                 words = storedWords
                 tags = storedTags ?: TagsDoc(seed.tags).also { tagsChanged = true }
                 // v5 舊格式沒有「編輯/刪除」紀錄：與同版種子比對推算出來
-                if (storedWords.formatVersion < JsonCodec.WORDS_FORMAT && storedWords.seedVersion == seed.version) {
+                if (storedWords.formatVersion < JsonCodec.WORDS_FORMAT && storedWords.seedVersion >= SAME_CONTENT_SINCE) {
                     words = inferWordMeta(words, seed)
                     wordsChanged = true
                 }
                 if (storedTags != null && storedTags.editedBuiltIns.isEmpty() &&
-                    storedTags.deletedBuiltIns.isEmpty() && storedWords.seedVersion == seed.version
+                    storedTags.deletedBuiltIns.isEmpty() && storedWords.seedVersion >= SAME_CONTENT_SINCE
                 ) {
                     val inferred = inferTagMeta(storedTags, seed)
                     if (inferred != storedTags) {
@@ -115,14 +121,27 @@ object SeedMerger {
         return StoreState(words, tags, stats, wordsChanged, tagsChanged, statsChanged)
     }
 
-    /** 種子升級：未動過的內建單字換新；編輯過的保留；刪除的不復活；自建單字保留。 */
+    /** 資料裡完全沒出現過的語言＝這次升級才加入的（跟「使用者自己清空某個欄位」區分）。 */
+    private fun newLangs(present: Iterable<Lang>): Set<Lang> = Lang.entries.toSet() - present.toSet()
+
+    private fun langsIn(words: List<Word>) = words.filter { isBuiltInWord(it.id) }.flatMap { w -> w.forms.keys.filter(w::hasText) }
+    private fun langsIn(tags: Collection<Tag>) = tags.filter { it.builtIn }.flatMap { t -> t.names.filterValues { it.isNotBlank() }.keys }
+
+    /**
+     * 種子升級：未動過的內建單字換新；編輯過的保留；刪除的不復活；自建單字保留。
+     * 編輯過的單字只補上新加入的語言，而且至少有一種語言還跟種子相同才補——整個改成別的字時，補上的翻譯會是錯的。
+     */
     fun mergeWords(stored: WordsDoc, seed: Seed): WordsDoc {
         val byId = stored.words.associateBy { it.id }
+        val added = newLangs(langsIn(stored.words))
         val result = ArrayList<Word>(seed.words.size + stored.words.size)
         for (sw in seed.words) {
             if (sw.id in stored.deletedBuiltIns) continue
             val cur = byId[sw.id]
-            result += if (cur != null && sw.id in stored.editedBuiltIns) cur else sw
+            result += if (cur != null && sw.id in stored.editedBuiltIns) {
+                val sameWord = Lang.entries.any { cur.hasText(it) && cur.text(it) == sw.text(it) }
+                if (sameWord) cur.copy(forms = sw.forms.filterKeys { it in added } + cur.forms) else cur
+            } else sw
         }
         for (w in stored.words) {
             if (w.id in seed.wordIds) continue
@@ -140,11 +159,16 @@ object SeedMerger {
 
     fun mergeTags(stored: TagsDoc, seed: Seed): TagsDoc {
         val byId = stored.tags.associateBy { it.id }
+        val added = newLangs(langsIn(stored.tags))
         val result = ArrayList<Tag>()
         for (st in seed.tags) {
             if (st.id in stored.deletedBuiltIns) continue
             val cur = byId[st.id]
-            result += if (cur != null && st.id in stored.editedBuiltIns) cur.copy(builtIn = true) else st
+            result += if (cur != null && st.id in stored.editedBuiltIns) {
+                val sameTag = cur.names.any { (l, name) -> name.isNotBlank() && name == st.names[l] }
+                val names = if (sameTag) st.names.filterKeys { it in added } + cur.names else cur.names
+                cur.copy(names = names, builtIn = true)
+            } else st
         }
         for (t in stored.tags) {
             if (t.id in seed.tagIds) continue
@@ -153,13 +177,14 @@ object SeedMerger {
         return stored.copy(tags = result)
     }
 
-    /** 與同版種子比對：內容不同＝編輯過；種子有、資料沒有＝刪除過。 */
+    /** 與內容相同的種子比對（只比資料裡已有的語言）：內容不同＝編輯過；種子有、資料沒有＝刪除過。 */
     fun inferWordMeta(d: WordsDoc, seed: Seed): WordsDoc {
         val seedById = seed.words.associateBy { it.id }
         val present = d.words.mapTo(HashSet()) { it.id }
+        val langs = langsIn(d.words).toSet()
         val edited = d.words.filter { w ->
             val s = seedById[w.id]
-            s != null && !sameContent(w, s)
+            s != null && !sameContent(w, s, langs)
         }.mapTo(LinkedHashSet()) { it.id }
         val deleted = seed.wordIds.filterTo(LinkedHashSet()) { it !in present }
         return d.copy(
@@ -172,15 +197,16 @@ object SeedMerger {
     fun inferTagMeta(d: TagsDoc, seed: Seed): TagsDoc {
         val seedById = seed.tags.associateBy { it.id }
         val present = d.tags.mapTo(HashSet()) { it.id }
+        val langs = langsIn(d.tags).toSet()
         val edited = d.tags.filter { t ->
             val s = seedById[t.id]
-            s != null && s.names != t.names
+            s != null && s.names.filterKeys { it in langs } != t.names.filterKeys { it in langs }
         }.mapTo(LinkedHashSet()) { it.id }
         val deleted = seed.tagIds.filterTo(LinkedHashSet()) { it !in present }
         return d.copy(editedBuiltIns = d.editedBuiltIns + edited, deletedBuiltIns = d.deletedBuiltIns + deleted)
     }
 
     /** 內容比對（忽略前後空白、忽略空白語言欄位）。 */
-    private fun sameContent(a: Word, b: Word): Boolean =
-        a.tags == b.tags && Lang.entries.all { a.text(it) == b.text(it) && a.reading(it) == b.reading(it) }
+    private fun sameContent(a: Word, b: Word, langs: Set<Lang>): Boolean =
+        a.tags == b.tags && langs.all { a.text(it) == b.text(it) && a.reading(it) == b.reading(it) }
 }
