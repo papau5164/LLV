@@ -1,5 +1,6 @@
 package com.llv.app.data
 
+import com.llv.app.chat.ChatDoc
 import com.llv.app.llm.LlmConfig
 import com.llv.app.platform.FileStorage
 import com.llv.app.platform.logError
@@ -32,7 +33,8 @@ class LocalStore(private val files: FileStorage) {
 
     fun loadPhonics(): Map<PhonicsKey, WordStats>? = read(PHONICS) { JsonCodec.decodePhonics(it) }
 
-    fun loadLlm(): LlmConfig? = read(LLM) { llmJson.decodeFromJsonElement(LlmConfig.serializer(), it) }
+    fun loadChats(): ChatDoc? = read(CHATS) { json.decodeFromJsonElement(ChatDoc.serializer(), it) }
+    fun loadLlm(): LlmConfig? = read(LLM) { json.decodeFromJsonElement(LlmConfig.serializer(), it) }
 
     private fun <T> read(name: String, decode: (JsonObject) -> T): T? {
         val text = try {
@@ -62,7 +64,8 @@ class LocalStore(private val files: FileStorage) {
 
     fun savePhonics(s: Map<PhonicsKey, WordStats>) = write(PHONICS) { JsonCodec.encodePhonics(s) }
 
-    fun saveLlm(c: LlmConfig) = write(LLM) { llmJson.encodeToJsonElement(LlmConfig.serializer(), c).jsonObject }
+    fun saveChats(d: ChatDoc) = write(CHATS) { json.encodeToJsonElement(ChatDoc.serializer(), d).jsonObject }
+    fun saveLlm(c: LlmConfig) = write(LLM) { json.encodeToJsonElement(LlmConfig.serializer(), c).jsonObject }
 
     /** 同步寫入（已在背景執行緒時使用，例如啟動整合後回寫）。 */
     fun saveAllNow(s: StoreState) {
@@ -75,9 +78,9 @@ class LocalStore(private val files: FileStorage) {
         writer.launch { writeNow(name, encode()) }
     }
 
-    private fun writeNow(name: String, json: JsonObject) {
+    private fun writeNow(name: String, content: JsonObject) {
         try {
-            files.write(name, json.toString())
+            files.write(name, content.toString())
         } catch (e: Exception) {
             logError(TAG, "write $name failed", e)
         }
@@ -90,8 +93,9 @@ class LocalStore(private val files: FileStorage) {
         const val STATS = "stats.json"
         const val PHONICS = "phonics.json"
         const val LLM = "llm.json"
+        const val CHATS = "chats.json"
 
-        private val llmJson = Json { ignoreUnknownKeys = true }
+        private val json = Json { ignoreUnknownKeys = true }
 
         /** 全 App 共用的單一寫入執行緒（依序寫檔）。 */
         private val writer = CoroutineScope(SupervisorJob() + Dispatchers.IO.limitedParallelism(1))

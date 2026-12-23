@@ -17,6 +17,8 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import com.llv.app.data.Lang
 import com.llv.app.platform.Platform
+import com.llv.app.ui.screens.ChatScreen
+import com.llv.app.ui.screens.ChatSetupScreen
 import com.llv.app.ui.screens.EditScreen
 import com.llv.app.ui.screens.HomeScreen
 import com.llv.app.ui.screens.ListScreen
@@ -43,6 +45,8 @@ object Routes {
     @Serializable data object Phonics
     @Serializable data object PhonicsSetup
     @Serializable data object PhonicsQuiz
+    @Serializable data object ChatSetup
+    @Serializable data class Chat(val id: Long)
     @Serializable data object Llm
 
     /** id＝-1 表示新增。 */
@@ -81,6 +85,7 @@ fun LLVApp(platform: Platform) {
                 },
                 onList = { navController.navigate(Routes.WordList) },
                 onPhonics = { navController.navigate(Routes.Phonics) { launchSingleTop = true } },
+                onChat = { navController.navigate(Routes.ChatSetup) { launchSingleTop = true } },
                 onLlm = { navController.navigate(Routes.Llm) { launchSingleTop = true } }
             )
         }
@@ -138,6 +143,17 @@ fun LLVApp(platform: Platform) {
         }
         composable<Routes.PhonicsQuiz> {
             PhonicsQuizScreen(state = appState, onBack = { navController.popBackStack() })
+        }
+        composable<Routes.ChatSetup> {
+            ChatSetupScreen(
+                state = appState,
+                onBack = { navController.popBackStack() },
+                onSettings = { navController.navigate(Routes.Llm) { launchSingleTop = true } },
+                onOpen = { id -> navController.navigate(Routes.Chat(id)) { launchSingleTop = true } }
+            )
+        }
+        composable<Routes.Chat> { backStack ->
+            ChatScreen(appState, backStack.toRoute<Routes.Chat>().id, onBack = { navController.popBackStack() })
         }
         composable<Routes.Llm> {
             LlmSettingsScreen(

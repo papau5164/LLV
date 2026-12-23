@@ -103,6 +103,10 @@ object LlmRules {
         return "$scheme://${authority.lowercase()}${path.ifEmpty { "/v1" }}"
     }
 
+    /** 名稱只取第一行有字的內容；貼上的文字可能夾帶換行與分隔線。 */
+    fun cleanName(text: String): String =
+        text.lines().map { it.trim() }.firstOrNull { l -> l.any(Char::isLetterOrDigit) }.orEmpty().take(60)
+
     fun hostOf(baseUrl: String): String = runCatching { Url(baseUrl).host }.getOrDefault("")
 
     /** 本機、區域網路、Tailscale（100.64.0.0/10、*.ts.net）與沒有網域的短名稱。 */

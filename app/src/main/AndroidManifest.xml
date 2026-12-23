@@ -4,6 +4,18 @@
     <!-- 只用來連線使用者自己設定的 LLM -->
     <uses-permission android:name="android.permission.INTERNET" />
 
+    <!-- 對話訓練的「按住說話」；沒有麥克風的裝置仍可安裝，改用打字 -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-feature android:name="android.hardware.microphone" android:required="false" />
+    <queries>
+        <intent>
+            <action android:name="android.speech.RecognitionService" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.TTS_SERVICE" />
+        </intent>
+    </queries>
+
     <application
         android:allowBackup="true"
         android:icon="@mipmap/ic_launcher"

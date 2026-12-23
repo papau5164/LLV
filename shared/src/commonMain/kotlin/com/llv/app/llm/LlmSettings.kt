@@ -29,7 +29,10 @@ class LlmSettings(
     var config by mutableStateOf(LlmConfig())
         private set
 
-    fun load(c: LlmConfig) { config = c }
+    fun load(c: LlmConfig) {
+        // 修正舊版存下的多行名稱
+        config = c.copy(providers = c.providers.map { it.copy(name = LlmRules.cleanName(it.name).ifEmpty { it.baseUrl }) })
+    }
 
     fun update(f: (LlmConfig) -> LlmConfig) {
         config = f(config)
@@ -38,7 +41,7 @@ class LlmSettings(
 
     /** 檢查表單，並決定要用哪一把金鑰；測試與儲存共用同一套規則。 */
     fun check(d: ProviderDraft, requireName: Boolean = true): DraftError? {
-        if (requireName && d.name.isBlank()) return DraftError.NAME
+        if (requireName && LlmRules.cleanName(d.name).isEmpty()) return DraftError.NAME
         val url = LlmRules.normalizeUrl(d.url) ?: return DraftError.URL
         val newKey = d.newKey.trim()
         if (newKey.isNotEmpty()) return if (LlmRules.isValidKey(newKey)) null else DraftError.KEY
@@ -71,7 +74,7 @@ class LlmSettings(
             else -> old.keyHint
         }
         update {
-            it.upsertProvider(LlmProvider(id, d.name.trim(), LlmRules.normalizeUrl(d.url)!!, hint, old?.enabled ?: true))
+            it.upsertProvider(LlmProvider(id, LlmRules.cleanName(d.name), LlmRules.normalizeUrl(d.url)!!, hint, old?.enabled ?: true))
         }
         return Result.success(id)
     }

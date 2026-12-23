@@ -31,6 +31,8 @@ targets:
         # 地端 / Tailscale 的 LLM 常是 http://，位址由使用者輸入；NSAllowsLocalNetworking 不含 Tailscale 的 100.x
         NSAppTransportSecurity:
           NSAllowsArbitraryLoads: true
+        NSMicrophoneUsageDescription: 對話訓練時按住按鈕說話，把你的回答轉成文字。
+        NSSpeechRecognitionUsageDescription: 把你說的話轉成文字，用來回答對話訓練的句子。
         NSLocalNetworkUsageDescription: 用來連線你在「AI 模型設定」填寫的區域網路 LLM 伺服器。
         UISupportedInterfaceOrientations:
           - UIInterfaceOrientationPortrait

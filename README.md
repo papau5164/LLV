@@ -37,6 +37,7 @@
 - **在地化介面**：APP 語系跟隨答案語言動態切換（繁中/日文/英文）。
 - **間隔複習**：答對會延後下次複習（1→3→7→14→30→60 天），可只出「到期」單字；統計依測驗方向（如 日→英、中→英）分開計算。
 - **備份**：單字列表右上角 ⋮ 可匯出/匯入完整備份（單字、標籤、答題紀錄）。
+- **對話訓練**：選情境與程度跟 AI 對話，可打字或按住說話；每句回答都有評分、錯誤說明與更好的說法，喜歡的句子可收藏進單字庫。
 - **AI 模型設定**：可接 OpenAI 相容的雲端服務或自己架的 LLM（Ollama、vLLM、Tailscale 等），供對話訓練使用。
 - **隱私**：學習資料以 JSON 存於手機內部儲存，無追蹤。網路只用來連線你自己設定的 LLM；API 金鑰以 Android Keystore / iOS Keychain 加密。
 
@@ -72,6 +73,7 @@ Kotlin Multiplatform · Compose Multiplatform (Material 3) · Navigation Compose
 - **苦手復習**：結果画面で正答率を表示、「間違えた単語だけ練習」で弱点を集中的に突破。
 - **単語リスト**：中/日/英から検索、追加・編集・削除。JLPT N5 語彙 40 語を内蔵。
 - **UI 多言語化**：APP の表示言語は解答言語に連動（繁中/日本語/English）。
+- **会話練習**：場面とレベルを選んで AI と会話。文字入力または押しながら話す入力に対応し、返事ごとに採点・間違いの説明・より良い言い方を表示。気に入った文は単語リストに保存できます。
 - **AI モデル設定**：OpenAI 互換のクラウドサービスや自前の LLM（Ollama、vLLM、Tailscale など）を会話練習用に登録できます。
 - **プライバシー**：学習データは端末内の JSON のみ、追跡なし。ネットワークは自分で設定した LLM への接続にだけ使い、API キーは Android Keystore / iOS Keychain で暗号化します。
 
@@ -106,6 +108,7 @@ Kotlin Multiplatform · Compose Multiplatform (Material 3) · Navigation Compose
 - **Mistake review**: the results screen shows your score; practice *only the wrong words* until you master them.
 - **Word list**: search in CN/JP/EN, add, edit, delete. Ships with 40 JLPT-N5 words.
 - **Localized UI**: the app language follows the answer language (Traditional Chinese / Japanese / English).
+- **Conversation practice**: pick a situation and level, then talk with the AI by typing or holding to talk. Every reply gets a score, an explanation of mistakes, and better ways to say it; save phrases you like to your word list.
 - **AI model settings**: connect an OpenAI-compatible cloud service or your own LLM (Ollama, vLLM, over Tailscale, etc.) for conversation practice.
 - **Local-first & private**: study data is stored as JSON on-device, with no tracking. The network is used only to reach the LLM you set up; API keys are encrypted with Android Keystore / iOS Keychain.
 

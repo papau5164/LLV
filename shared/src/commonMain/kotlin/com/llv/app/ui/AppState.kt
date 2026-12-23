@@ -8,6 +8,7 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
+import com.llv.app.chat.ChatTrainer
 import com.llv.app.data.Backup
 import com.llv.app.data.JsonCodec
 import com.llv.app.data.Lang
@@ -26,6 +27,7 @@ import com.llv.app.data.StudyLogic
 import com.llv.app.data.Tag
 import com.llv.app.data.TagsDoc
 import com.llv.app.data.Word
+import com.llv.app.data.WordForm
 import com.llv.app.data.WordStats
 import com.llv.app.data.WordsDoc
 import com.llv.app.llm.LlmClient
@@ -53,6 +55,9 @@ class AppState(platform: Platform, private val handle: SavedStateHandle) : ViewM
 
     /** LLM 供應商與模型（對話訓練用）。 */
     val llm = LlmSettings(platform.secrets, LlmClient(http), store::saveLlm)
+
+    /** 對話訓練。 */
+    val chat = ChatTrainer(viewModelScope, llm::chat, store::saveChats)
 
     /** 資料是否已載入。 */
     var ready by mutableStateOf(false)
@@ -202,6 +207,47 @@ class AppState(platform: Platform, private val handle: SavedStateHandle) : ViewM
         updatePhonicsSession(answered)
     }
 
+    // ---- 對話訓練 ----
+    /** 自動朗讀 AI 的句子（與單字測驗的靜音設定分開）。 */
+    private var _chatSpeak by mutableStateOf(prefs.getBoolean("chat_speak", true))
+    var chatSpeak: Boolean
+        get() = _chatSpeak
+        set(value) {
+            _chatSpeak = value
+            prefs.putBoolean("chat_speak", value)
+        }
+
+    /** 顯示 AI 句子的文字（關閉＝練聽力）。 */
+    private var _chatSubtitle by mutableStateOf(prefs.getBoolean("chat_subtitle", true))
+    var chatSubtitle: Boolean
+        get() = _chatSubtitle
+        set(value) {
+            _chatSubtitle = value
+            prefs.putBoolean("chat_subtitle", value)
+        }
+
+    /**
+     * 「對話收藏」標籤：先用記住的 id（使用者可能改過名稱），再用名稱找（例如從備份還原）。
+     * 建成一般標籤而不是內建標籤：種子升級會移除不在種子裡的內建標籤。
+     */
+    private fun favoriteTag(): Tag? =
+        prefs.getString(KEY_FAVORITE_TAG)?.toLongOrNull()?.let { tagById[it] }
+            ?: tags.firstOrNull { t -> t.names.any { (l, name) -> name == ChatText.FAVORITE_TAG[l] } }
+
+    fun isPhraseSaved(lang: Lang, text: String): Boolean {
+        val tag = favoriteTag() ?: return false
+        return words.any { tag.id in it.tags && it.text(lang) == text.trim() }
+    }
+
+    /** 把對話中的句子存進單字庫，跟單字一起複習；標籤第一次使用時建立。 */
+    fun savePhrase(lang: Lang, text: String, reading: String, explain: Lang, translation: String) {
+        if (isPhraseSaved(lang, text)) return
+        val tag = favoriteTag() ?: Tag(nextTagId(), ChatText.FAVORITE_TAG).also { upsertTag(it) }
+        prefs.putString(KEY_FAVORITE_TAG, tag.id.toString())
+        val forms = mapOf(lang to WordForm(text.trim(), reading.trim()), explain to WordForm(translation.trim()))
+        upsert(Word(nextId(), forms, setOf(tag.id)))
+    }
+
     // ---- 篩選條件（記憶體＋SavedStateHandle）----
     var filter: StudyFilter by mutableStateOf(restore(KEY_FILTER, StudyFilter.serializer()) ?: StudyFilter())
         private set
@@ -268,10 +314,11 @@ class AppState(platform: Platform, private val handle: SavedStateHandle) : ViewM
                     legacyDirection = promptLang to targetLang
                 )
                 store.saveAllNow(s)
-                s.copy(phonics = store.loadPhonics()) to store.loadLlm()
+                Triple(s.copy(phonics = store.loadPhonics()), store.loadLlm(), store.loadChats())
             }
             apply(loaded.first)
             loaded.second?.let(llm::load)
+            loaded.third?.let(chat::load)
             ready = true
         }
     }
@@ -422,6 +469,8 @@ class AppState(platform: Platform, private val handle: SavedStateHandle) : ViewM
 
     /** 以備份內容取代目前全部資料。 */
     fun applyBackup(s: StoreState) {
+        // 備份裡同樣的 id 可能是別的標籤，改用名稱重新找
+        prefs.putString(KEY_FAVORITE_TAG, "")
         apply(s)
         saveWords(); saveTags(); saveStats()
         store.savePhonics(phonicsStats)
@@ -429,6 +478,7 @@ class AppState(platform: Platform, private val handle: SavedStateHandle) : ViewM
 
     private companion object {
         const val KEY_FILTER = "filter"
+        const val KEY_FAVORITE_TAG = "favorite_tag"
         const val KEY_PHONICS = "phonics_session"
         const val KEY_SESSION = "session"
     }

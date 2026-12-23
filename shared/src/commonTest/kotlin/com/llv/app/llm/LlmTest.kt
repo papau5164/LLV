@@ -178,6 +178,8 @@ class LlmTest {
         assertEquals(DraftError.KEY_STORE_FAILED, x.error)
         assertTrue(s.config.providers.isEmpty(), "金鑰沒存成功時不可留下供應商")
         assertEquals("****", LlmRules.keyHint("short"))
+        assertEquals("agnes", LlmRules.cleanName("\n agnes\n────\n────"))
+        assertEquals(DraftError.NAME, s.check(ProviderDraft(null, "───", "x.test")))
     }
 
     @Test
