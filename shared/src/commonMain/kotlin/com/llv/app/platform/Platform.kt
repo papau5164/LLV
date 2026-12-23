@@ -85,5 +85,8 @@ expect fun todayStamp(): String
 /** 系統語言（ISO 639，例如 "zh"）與地區（例如 "TW"；可能是空字串）。 */
 expect fun systemLocale(): Pair<String, String>
 
+/** 裝置型號與系統版本（基礎音試聽報告用）。 */
+expect fun deviceName(): String
+
 /** 錯誤記錄（Android：Logcat；iOS：主控台）。 */
 expect fun logError(tag: String, message: String, error: Throwable? = null)

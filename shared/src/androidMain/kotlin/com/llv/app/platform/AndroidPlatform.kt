@@ -118,6 +118,9 @@ actual fun systemLocale(): Pair<String, String> {
     return loc.language to loc.country
 }
 
+actual fun deviceName(): String =
+    "${android.os.Build.MANUFACTURER} ${android.os.Build.MODEL}, Android ${android.os.Build.VERSION.RELEASE}"
+
 actual fun logError(tag: String, message: String, error: Throwable?) {
     Log.e(tag, message, error)
 }

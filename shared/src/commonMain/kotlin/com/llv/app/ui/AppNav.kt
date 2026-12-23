@@ -20,6 +20,7 @@ import com.llv.app.platform.Platform
 import com.llv.app.ui.screens.EditScreen
 import com.llv.app.ui.screens.HomeScreen
 import com.llv.app.ui.screens.ListScreen
+import com.llv.app.ui.screens.PhonicsCheckScreen
 import com.llv.app.ui.screens.StudyScreen
 import com.llv.app.ui.screens.StudySetupScreen
 import com.llv.app.ui.screens.TagManageScreen
@@ -34,6 +35,7 @@ object Routes {
     @Serializable data object WordList
     @Serializable data class Edit(val id: Long)
     @Serializable data object Tags
+    @Serializable data object PhonicsCheck
 
     fun setup(prompt: Lang, target: Lang) = Setup(prompt.name, target.name)
 }
@@ -65,7 +67,8 @@ fun LLVApp(platform: Platform) {
                 onStudy = { prompt, target ->
                     navController.navigate(Routes.setup(prompt, target)) { launchSingleTop = true }
                 },
-                onList = { navController.navigate(Routes.WordList) }
+                onList = { navController.navigate(Routes.WordList) },
+                onPhonicsCheck = { navController.navigate(Routes.PhonicsCheck) }
             )
         }
         composable<Routes.Setup> { backStack ->
@@ -105,6 +108,9 @@ fun LLVApp(platform: Platform) {
                 wordId = backStack.toRoute<Routes.Edit>().id,
                 onBack = { navController.popBackStack() }
             )
+        }
+        composable<Routes.PhonicsCheck> {
+            PhonicsCheckScreen(state = appState, onBack = { navController.popBackStack() })
         }
         composable<Routes.Tags> {
             TagManageScreen(

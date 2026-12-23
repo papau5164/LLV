@@ -12,6 +12,7 @@ import com.llv.app.data.Backup
 import com.llv.app.data.JsonCodec
 import com.llv.app.data.Lang
 import com.llv.app.data.LocalStore
+import com.llv.app.data.PhonicsCheck
 import com.llv.app.data.QuizSession
 import com.llv.app.data.SeedMerger
 import com.llv.app.data.StatsDoc
@@ -126,6 +127,15 @@ class AppState(platform: Platform, private val handle: SavedStateHandle) : ViewM
     /** 系統語言為簡中：強制使用簡稱、隱藏切換按鈕（避免國旗爭議）。 */
     val forceCodeMode: Boolean = UiText.systemLang() == Lang.ZH_HANS
     val effectiveShowFlags: Boolean get() = _showFlags && !forceCodeMode
+
+    // ---- 基礎音試聽結果（M1 開發用，存在設定裡）----
+    var phonicsCheck: Map<String, Int> by mutableStateOf(PhonicsCheck.decode(prefs.getString(KEY_PHONICS_CHECK).orEmpty()))
+        private set
+
+    fun setPhonicsCheck(id: String, result: Int) {
+        phonicsCheck = phonicsCheck + (id to result)
+        prefs.putString(KEY_PHONICS_CHECK, PhonicsCheck.encode(phonicsCheck))
+    }
 
     // ---- 篩選條件（記憶體＋SavedStateHandle）----
     var filter: StudyFilter by mutableStateOf(restore(KEY_FILTER, StudyFilter.serializer()) ?: StudyFilter())
@@ -350,6 +360,7 @@ class AppState(platform: Platform, private val handle: SavedStateHandle) : ViewM
 
     private companion object {
         const val KEY_FILTER = "filter"
+        const val KEY_PHONICS_CHECK = "phonics_check"
         const val KEY_SESSION = "session"
     }
 }

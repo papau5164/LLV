@@ -172,6 +172,9 @@ actual fun systemLocale(): Pair<String, String> {
     return language to region
 }
 
+actual fun deviceName(): String =
+    platform.UIKit.UIDevice.currentDevice.let { "${it.model}, ${it.systemName} ${it.systemVersion}" }
+
 actual fun logError(tag: String, message: String, error: Throwable?) {
     println("[$tag] $message" + (error?.let { "\n${it.stackTraceToString()}" } ?: ""))
 }

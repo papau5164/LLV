@@ -62,7 +62,8 @@ import com.llv.app.ui.iconColor
 fun HomeScreen(
     state: AppState,
     onStudy: (Lang, Lang) -> Unit,
-    onList: () -> Unit
+    onList: () -> Unit,
+    onPhonicsCheck: () -> Unit
 ) {
     // 語言設定存在 AppState（含持久化），不再用畫面在地狀態
     val prompt = state.promptLang
@@ -212,6 +213,11 @@ fun HomeScreen(
                         )
                         Spacer(Modifier.width(6.dp))
                         Text(UiText.t(UiText.WORD_TAG_MANAGE))
+                    }
+                    Spacer(Modifier.height(12.dp))
+                    // M1 開發用入口；M2 換成正式的「基礎音」總覽表
+                    OutlinedButton(onClick = onPhonicsCheck, modifier = Modifier.fillMaxWidth()) {
+                        Text("基礎音試聽（測試用）")
                     }
                 }
             }
