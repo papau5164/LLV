@@ -7,7 +7,9 @@ data class StoreState(
     val stats: Map<StatsKey, WordStats>,
     val wordsChanged: Boolean = false,
     val tagsChanged: Boolean = false,
-    val statsChanged: Boolean = false
+    val statsChanged: Boolean = false,
+    /** 匯入備份時的基礎音紀錄（null＝備份裡沒有，保留現有的）。 */
+    val phonics: Map<PhonicsKey, WordStats>? = null
 )
 
 /**

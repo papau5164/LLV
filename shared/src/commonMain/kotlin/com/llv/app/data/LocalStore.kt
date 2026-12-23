@@ -10,7 +10,7 @@ import kotlinx.coroutines.launch
 import kotlinx.serialization.json.JsonObject
 
 /**
- * App 私有目錄的 JSON 檔案（words / tags / stats）。
+ * App 私有目錄的 JSON 檔案（words / tags / stats / phonics）。
  *
  * - 寫入透過 [FileStorage.write]（原子寫入：寫到一半當機也不會毀損原檔）。
  * - 寫入在背景單一執行緒依序進行（不卡主執行緒、不會亂序）；
@@ -26,6 +26,8 @@ class LocalStore(private val files: FileStorage) {
     fun loadWords(): WordsDoc? = read(WORDS) { JsonCodec.decodeWords(it) }
     fun loadTags(): TagsDoc? = read(TAGS) { JsonCodec.decodeTags(it) }
     fun loadStats(): StatsDoc? = read(STATS) { JsonCodec.decodeStats(it) }
+
+    fun loadPhonics(): Map<PhonicsKey, WordStats>? = read(PHONICS) { JsonCodec.decodePhonics(it) }
 
     private fun <T> read(name: String, decode: (JsonObject) -> T): T? {
         val text = try {
@@ -53,6 +55,8 @@ class LocalStore(private val files: FileStorage) {
     fun saveTags(d: TagsDoc) = write(TAGS) { JsonCodec.encodeTags(d) }
     fun saveStats(s: Map<StatsKey, WordStats>) = write(STATS) { JsonCodec.encodeStats(s) }
 
+    fun savePhonics(s: Map<PhonicsKey, WordStats>) = write(PHONICS) { JsonCodec.encodePhonics(s) }
+
     /** 同步寫入（已在背景執行緒時使用，例如啟動整合後回寫）。 */
     fun saveAllNow(s: StoreState) {
         if (s.wordsChanged) writeNow(WORDS, JsonCodec.encodeWords(s.words))
@@ -77,6 +81,7 @@ class LocalStore(private val files: FileStorage) {
         const val WORDS = "words.json"
         const val TAGS = "tags.json"
         const val STATS = "stats.json"
+        const val PHONICS = "phonics.json"
 
         /** 全 App 共用的單一寫入執行緒（依序寫檔）。 */
         private val writer = CoroutineScope(SupervisorJob() + Dispatchers.IO.limitedParallelism(1))

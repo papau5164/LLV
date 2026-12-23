@@ -51,14 +51,4 @@ class PhonicsDataTest {
         assertEquals(4, byId.getValue("ja:よ").column)
         assertEquals(4, byId.getValue("ja:を").column)
     }
-
-    @Test
-    fun check_roundTripAndReport() {
-        val results = mapOf("ja:あ" to 0, "zh:ㄅ" to 1, "zh-Hans:eng" to PhonicsCheck.BAD)
-        assertEquals(results, PhonicsCheck.decode(PhonicsCheck.encode(results)))
-        val report = PhonicsCheck.report("test", results)
-        assertTrue("ㄅ：改用「波」" in report, report)
-        assertTrue("✗ eng" in report, report)
-        assertTrue("あ" !in report, report)
-    }
 }

@@ -20,7 +20,9 @@ import com.llv.app.platform.Platform
 import com.llv.app.ui.screens.EditScreen
 import com.llv.app.ui.screens.HomeScreen
 import com.llv.app.ui.screens.ListScreen
-import com.llv.app.ui.screens.PhonicsCheckScreen
+import com.llv.app.ui.screens.PhonicsQuizScreen
+import com.llv.app.ui.screens.PhonicsScreen
+import com.llv.app.ui.screens.PhonicsSetupScreen
 import com.llv.app.ui.screens.StudyScreen
 import com.llv.app.ui.screens.StudySetupScreen
 import com.llv.app.ui.screens.TagManageScreen
@@ -35,7 +37,9 @@ object Routes {
     @Serializable data object WordList
     @Serializable data class Edit(val id: Long)
     @Serializable data object Tags
-    @Serializable data object PhonicsCheck
+    @Serializable data object Phonics
+    @Serializable data object PhonicsSetup
+    @Serializable data object PhonicsQuiz
 
     fun setup(prompt: Lang, target: Lang) = Setup(prompt.name, target.name)
 }
@@ -68,7 +72,7 @@ fun LLVApp(platform: Platform) {
                     navController.navigate(Routes.setup(prompt, target)) { launchSingleTop = true }
                 },
                 onList = { navController.navigate(Routes.WordList) },
-                onPhonicsCheck = { navController.navigate(Routes.PhonicsCheck) }
+                onPhonics = { navController.navigate(Routes.Phonics) { launchSingleTop = true } }
             )
         }
         composable<Routes.Setup> { backStack ->
@@ -109,8 +113,22 @@ fun LLVApp(platform: Platform) {
                 onBack = { navController.popBackStack() }
             )
         }
-        composable<Routes.PhonicsCheck> {
-            PhonicsCheckScreen(state = appState, onBack = { navController.popBackStack() })
+        composable<Routes.Phonics> {
+            PhonicsScreen(
+                state = appState,
+                onBack = { navController.popBackStack() },
+                onPractice = { navController.navigate(Routes.PhonicsSetup) { launchSingleTop = true } }
+            )
+        }
+        composable<Routes.PhonicsSetup> {
+            PhonicsSetupScreen(
+                state = appState,
+                onBack = { navController.popBackStack() },
+                onStart = { navController.navigate(Routes.PhonicsQuiz) { launchSingleTop = true } }
+            )
+        }
+        composable<Routes.PhonicsQuiz> {
+            PhonicsQuizScreen(state = appState, onBack = { navController.popBackStack() })
         }
         composable<Routes.Tags> {
             TagManageScreen(

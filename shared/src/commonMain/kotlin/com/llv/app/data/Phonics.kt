@@ -49,4 +49,7 @@ data class PhonicsItem(
     val example: PhonicsExample? = null
 ) {
     val lang: Lang get() = group.lang
+
+    /** 指定寫法的文字；沒有另一種寫法時一律用主要寫法。 */
+    fun text(alt: Boolean): String = if (alt && this.alt.isNotEmpty()) this.alt else symbol
 }

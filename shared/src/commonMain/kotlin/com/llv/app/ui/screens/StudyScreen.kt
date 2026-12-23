@@ -78,12 +78,12 @@ import com.llv.app.ui.icon
 import com.llv.app.ui.iconColor
 
 /** 答對按鈕：淡綠底色＋深綠字。 */
-private val AnswerCorrectBg = Color(0xFFC8E6C9)
-private val AnswerCorrectFg = Color(0xFF1B5E20)
+internal val AnswerCorrectBg = Color(0xFFC8E6C9)
+internal val AnswerCorrectFg = Color(0xFF1B5E20)
 
 /** 答錯按鈕：粉紅底色＋深紅字。 */
-private val AnswerWrongBg = Color(0xFFFFCDD2)
-private val AnswerWrongFg = Color(0xFFB71C1C)
+internal val AnswerWrongBg = Color(0xFFFFCDD2)
+internal val AnswerWrongFg = Color(0xFFB71C1C)
 
 // 耳朵圖示的膚色（聽力模式遮罩用，接近 emoji 膚色調）
 private val EarSkinColor = Color(0xFFEDB98A)

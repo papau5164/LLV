@@ -12,7 +12,10 @@ import com.llv.app.data.Backup
 import com.llv.app.data.JsonCodec
 import com.llv.app.data.Lang
 import com.llv.app.data.LocalStore
-import com.llv.app.data.PhonicsCheck
+import com.llv.app.data.PhonicsGroup
+import com.llv.app.data.PhonicsKey
+import com.llv.app.data.PhonicsQuiz
+import com.llv.app.data.PhonicsSession
 import com.llv.app.data.QuizSession
 import com.llv.app.data.SeedMerger
 import com.llv.app.data.StatsDoc
@@ -128,13 +131,68 @@ class AppState(platform: Platform, private val handle: SavedStateHandle) : ViewM
     val forceCodeMode: Boolean = UiText.systemLang() == Lang.ZH_HANS
     val effectiveShowFlags: Boolean get() = _showFlags && !forceCodeMode
 
-    // ---- 基礎音試聽結果（M1 開發用，存在設定裡）----
-    var phonicsCheck: Map<String, Int> by mutableStateOf(PhonicsCheck.decode(prefs.getString(KEY_PHONICS_CHECK).orEmpty()))
+    // ---- 基礎音 ----
+    /** 答題紀錄（與單字分開，存在 phonics.json）。 */
+    var phonicsStats by mutableStateOf<Map<PhonicsKey, WordStats>>(emptyMap())
         private set
 
-    fun setPhonicsCheck(id: String, result: Int) {
-        phonicsCheck = phonicsCheck + (id to result)
-        prefs.putString(KEY_PHONICS_CHECK, PhonicsCheck.encode(phonicsCheck))
+    /** 基礎音頁目前的語言；預設為學習中的語言。 */
+    private var _phonicsLang by mutableStateOf(loadLang("phonics_lang", _promptLang))
+    var phonicsLang: Lang
+        get() = _phonicsLang
+        set(value) {
+            _phonicsLang = value
+            prefs.putString("phonics_lang", value.name)
+        }
+
+    /** 顯示另一種寫法（片假名／小寫）。 */
+    private var _phonicsAlt by mutableStateOf(prefs.getBoolean("phonics_alt", false))
+    var phonicsAlt: Boolean
+        get() = _phonicsAlt
+        set(value) {
+            _phonicsAlt = value
+            prefs.putBoolean("phonics_alt", value)
+        }
+
+    /** 聽音練習顯示字幕（讀音）。 */
+    private var _phonicsSubtitle by mutableStateOf(prefs.getBoolean("phonics_subtitle", true))
+    var phonicsSubtitle: Boolean
+        get() = _phonicsSubtitle
+        set(value) {
+            _phonicsSubtitle = value
+            prefs.putBoolean("phonics_subtitle", value)
+        }
+
+    /** 上次選的練習範圍；第一次使用時預設第一個分類。 */
+    fun phonicsRanges(lang: Lang): Set<String> =
+        prefs.getString("phonics_ranges_${lang.name}")?.split(',')?.filterTo(LinkedHashSet()) { it.isNotEmpty() }
+            ?: PhonicsQuiz.rangesOf(PhonicsGroup.entries.first { it.lang == lang })
+
+    fun savePhonicsRanges(lang: Lang, ranges: Set<String>) =
+        prefs.putString("phonics_ranges_${lang.name}", ranges.joinToString(","))
+
+    var phonicsSession: PhonicsSession? by mutableStateOf(
+        restore(KEY_PHONICS, PhonicsSession.serializer())
+            // App 改版後符號可能已不存在
+            ?.takeIf { s -> s.questions.all { q -> (q.options + q.itemId).all { it in PhonicsQuiz.byId } } }
+    )
+        private set
+
+    fun updatePhonicsSession(s: PhonicsSession?) {
+        phonicsSession = s
+        handle[KEY_PHONICS] = s?.let { Json.encodeToString(PhonicsSession.serializer(), it) }
+    }
+
+    /** 作答：記錄統計並更新這輪練習；已作答過則不動作。 */
+    fun answerPhonics(option: String) {
+        val s = phonicsSession ?: return
+        val q = s.current ?: return
+        val answered = s.answer(option)
+        if (answered == s) return
+        val key = PhonicsKey(q.itemId, s.mode, q.alt)
+        phonicsStats = phonicsStats + (key to (phonicsStats[key] ?: WordStats()).answered(option == q.itemId, nowMillis()))
+        store.savePhonics(phonicsStats)
+        updatePhonicsSession(answered)
     }
 
     // ---- 篩選條件（記憶體＋SavedStateHandle）----
@@ -203,7 +261,7 @@ class AppState(platform: Platform, private val handle: SavedStateHandle) : ViewM
                     legacyDirection = promptLang to targetLang
                 )
                 store.saveAllNow(s)
-                s
+                s.copy(phonics = store.loadPhonics())
             }
             apply(loaded)
             ready = true
@@ -219,6 +277,7 @@ class AppState(platform: Platform, private val handle: SavedStateHandle) : ViewM
         editedTags = s.tags.editedBuiltIns
         deletedTags = s.tags.deletedBuiltIns
         _stats = s.stats
+        s.phonics?.let { phonicsStats = it }
         // 測驗中的單字若已不存在（例如匯入後）→ 結束測驗
         val wordIds = s.words.words.mapTo(HashSet()) { it.id }
         session?.let { q -> if (q.deck.any { it !in wordIds }) updateSession(null) }
@@ -338,7 +397,7 @@ class AppState(platform: Platform, private val handle: SavedStateHandle) : ViewM
     // ---- 備份匯出/匯入（檔案選擇由畫面透過 BackupFiles 處理） ----
 
     /** 全部資料的備份 JSON（縮排，方便人工檢視）。 */
-    fun backupJson(): String = JsonCodec.pretty(JsonCodec.encodeBackup(Backup(wordsDoc(), tagsDoc(), _stats)))
+    fun backupJson(): String = JsonCodec.pretty(JsonCodec.encodeBackup(Backup(wordsDoc(), tagsDoc(), _stats, phonicsStats)))
 
     /** 解析並驗證備份檔（尚未套用）；失敗回傳 null。 */
     suspend fun parseBackup(text: String): StoreState? = withContext(Dispatchers.Default) {
@@ -348,7 +407,7 @@ class AppState(platform: Platform, private val handle: SavedStateHandle) : ViewM
             SeedMerger.reconcile(
                 withContext(Dispatchers.IO) { store.loadSeed() },
                 b.words, b.tags, StatsDoc(b.stats), promptLang to targetLang
-            )
+            ).copy(phonics = b.phonics)
         }.getOrNull()
     }
 
@@ -356,11 +415,12 @@ class AppState(platform: Platform, private val handle: SavedStateHandle) : ViewM
     fun applyBackup(s: StoreState) {
         apply(s)
         saveWords(); saveTags(); saveStats()
+        store.savePhonics(phonicsStats)
     }
 
     private companion object {
         const val KEY_FILTER = "filter"
-        const val KEY_PHONICS_CHECK = "phonics_check"
+        const val KEY_PHONICS = "phonics_session"
         const val KEY_SESSION = "session"
     }
 }

@@ -47,7 +47,13 @@ data class Seed(val version: Int, val words: List<Word>, val tags: List<Tag>) {
 }
 
 /** 匯出/匯入的完整備份。 */
-data class Backup(val words: WordsDoc, val tags: TagsDoc, val stats: Map<StatsKey, WordStats>)
+data class Backup(
+    val words: WordsDoc,
+    val tags: TagsDoc,
+    val stats: Map<StatsKey, WordStats>,
+    /** 基礎音答題紀錄；null＝舊版備份，沒有這個欄位。 */
+    val phonics: Map<PhonicsKey, WordStats>? = null
+)
 
 /**
  * 所有 JSON 檔的序列化/反序列化（純函式，跨平台，可單元測試）。
@@ -57,6 +63,7 @@ object JsonCodec {
     const val WORDS_FORMAT = 6
     const val TAGS_FORMAT = 2
     const val STATS_FORMAT = 2
+    const val PHONICS_FORMAT = 1
     const val BACKUP_TYPE = "llv-backup"
     const val BACKUP_FORMAT = 1
 
@@ -215,6 +222,22 @@ object JsonCodec {
         put("stats", buildJsonObject { stats.forEach { (k, s) -> put(k.encode(), statsTo(s)) } })
     }
 
+    // ---------- phonics.json ----------
+
+    fun decodePhonics(root: JsonObject): Map<PhonicsKey, WordStats> {
+        val result = LinkedHashMap<PhonicsKey, WordStats>()
+        root.obj("stats")?.forEach { (key, value) ->
+            val k = PhonicsKey.decode(key) ?: return@forEach
+            result[k] = statsFrom(value as? JsonObject ?: return@forEach)
+        }
+        return result
+    }
+
+    fun encodePhonics(stats: Map<PhonicsKey, WordStats>): JsonObject = buildJsonObject {
+        put("version", PHONICS_FORMAT)
+        put("stats", buildJsonObject { stats.forEach { (k, s) -> put(k.encode(), statsTo(s)) } })
+    }
+
     // ---------- seed.json ----------
 
     fun decodeSeed(root: JsonObject) = Seed(
@@ -232,6 +255,7 @@ object JsonCodec {
         put("words", encodeWords(b.words))
         put("tags", encodeTags(b.tags))
         put("stats", encodeStats(b.stats))
+        b.phonics?.let { put("phonics", encodePhonics(it)) }
     }
 
     /** 解析備份；格式不符時丟出 IllegalArgumentException。 */
@@ -240,6 +264,6 @@ object JsonCodec {
         val words = decodeWords(root.getObj("words"))
         val tags = decodeTags(root.getObj("tags"))
         val stats = decodeStats(root.obj("stats") ?: JsonObject(emptyMap()))
-        return Backup(words, tags, stats.stats)
+        return Backup(words, tags, stats.stats, root.obj("phonics")?.let(::decodePhonics))
     }
 }
