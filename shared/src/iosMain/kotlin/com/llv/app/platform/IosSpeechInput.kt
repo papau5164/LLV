@@ -11,6 +11,7 @@ import androidx.compose.runtime.setValue
 import com.llv.app.data.Lang
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.coroutines.CompletableDeferred
+import kotlin.concurrent.Volatile
 import platform.AVFAudio.AVAudioEngine
 import platform.AVFAudio.AVAudioSession
 import platform.AVFAudio.AVAudioSessionCategoryOptionDefaultToSpeaker
@@ -41,11 +42,16 @@ internal class IosSpeechInput : SpeechInput {
         private set
 
     private var engine: AVAudioEngine? = null
+
+    /** 錄音執行緒會讀取：停頓後換成新的辨識時，聲音改送到新的 request。 */
+    @Volatile
     private var request: SFSpeechAudioBufferRecognitionRequest? = null
     private var task: SFSpeechRecognitionTask? = null
 
     /** 每次辨識的編號：忽略已取消的辨識送來的回呼。 */
     private var session = 0
+    private var stopped = false
+    private var transcript = SpeechTranscript(spaced = true)
 
     override fun hasPermission(): Boolean =
         SFSpeechRecognizer.authorizationStatus() == SFSpeechRecognizerAuthorizationStatus.SFSpeechRecognizerAuthorizationStatusAuthorized &&
@@ -79,10 +85,6 @@ internal class IosSpeechInput : SpeechInput {
         )
         audio.setActive(true, error = null)
 
-        val req = SFSpeechAudioBufferRecognitionRequest()
-        req.shouldReportPartialResults = true
-        if (recognizer.supportsOnDeviceRecognition) req.requiresOnDeviceRecognition = true
-
         val eng = AVAudioEngine()
         val input = eng.inputNode
         val format = input.outputFormatForBus(0u)
@@ -92,28 +94,14 @@ internal class IosSpeechInput : SpeechInput {
             return onError(SpeechError.UNAVAILABLE)
         }
         input.installTapOnBus(0u, bufferSize = 1024u, format = format) { buffer, _ ->
-            buffer?.let { req.appendAudioPCMBuffer(it) }
+            buffer?.let { request?.appendAudioPCMBuffer(it) }
         }
         engine = eng
-        request = req
         listening = true
         partial = ""
-        val id = ++session
-        task = recognizer.recognitionTaskWithRequest(req) { result, error ->
-            val text = result?.bestTranscription?.formattedString.orEmpty()
-            val final = result?.isFinal() == true
-            val code = error?.code
-            dispatch_async(dispatch_get_main_queue()) {
-                if (id != session) return@dispatch_async
-                if (text.isNotBlank()) partial = text
-                if (!final && error == null) return@dispatch_async
-                val heard = partial
-                finish()
-                if (heard.isNotBlank()) return@dispatch_async onText(heard)
-                if (code != null) logError("LLV/Speech", "recognition error ${error.domain} $code (${lang.ttsTag})")
-                onError(SpeechError.NO_SPEECH)
-            }
-        }
+        stopped = false
+        transcript = SpeechTranscript(lang.spaced)
+        recognize(recognizer, lang, onText, onError)
         eng.prepare()
         if (!eng.startAndReturnError(null)) {
             cancel()
@@ -121,8 +109,42 @@ internal class IosSpeechInput : SpeechInput {
         }
     }
 
+    private fun recognize(recognizer: SFSpeechRecognizer, lang: Lang, onText: (String) -> Unit, onError: (SpeechError) -> Unit) {
+        val req = SFSpeechAudioBufferRecognitionRequest()
+        req.shouldReportPartialResults = true
+        if (recognizer.supportsOnDeviceRecognition) req.requiresOnDeviceRecognition = true
+        request = req
+        val startedAt = nowMillis()
+        val id = ++session
+        task = recognizer.recognitionTaskWithRequest(req) { result, error ->
+            val text = result?.bestTranscription?.formattedString.orEmpty()
+            val final = result?.isFinal() == true
+            // 有這項資料表示辨識器認為一句話說完了，之後的結果可能從頭開始
+            val ended = result?.speechRecognitionMetadata != null
+            val code = error?.code
+            dispatch_async(dispatch_get_main_queue()) {
+                if (id != session) return@dispatch_async
+                transcript.update(text, nowMillis(), final)
+                if (ended) transcript.endUtterance()
+                partial = transcript.text
+                if (!final && error == null) return@dispatch_async
+                // 停頓太久時系統會自行結束；還按著按鈕就接著聽。一開始就結束的不重試，避免不斷重來
+                if (!stopped && nowMillis() - startedAt >= MIN_SESSION_MILLIS) {
+                    transcript.endSession()
+                    return@dispatch_async recognize(recognizer, lang, onText, onError)
+                }
+                val heard = partial
+                finish()
+                if (heard.isNotBlank()) return@dispatch_async onText(heard)
+                if (code != null) logError("LLV/Speech", "recognition error ${error.domain} $code (${lang.ttsTag})")
+                onError(SpeechError.NO_SPEECH)
+            }
+        }
+    }
+
     override fun stop() {
         if (!listening) return
+        stopped = true
         stopAudio()
         request?.endAudio()
     }
@@ -152,5 +174,9 @@ internal class IosSpeechInput : SpeechInput {
         task = null
         listening = false
         partial = ""
+    }
+
+    private companion object {
+        const val MIN_SESSION_MILLIS = 500L
     }
 }

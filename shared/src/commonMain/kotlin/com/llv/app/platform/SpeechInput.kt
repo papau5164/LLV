@@ -24,13 +24,13 @@ interface SpeechInput {
     /** 正在聽，或已放開按鈕但還在等結果。 */
     val listening: Boolean
 
-    /** 目前聽到的部分內容。 */
+    /** 這次按住期間目前聽到的全部內容（含停頓前的句子）。 */
     val partial: String
 
     fun hasPermission(): Boolean
     suspend fun requestPermission(): Boolean
 
-    /** 開始聽；結束時 [onText] 與 [onError] 恰好呼叫其中一個（[cancel] 後都不呼叫）。 */
+    /** 開始聽，中途停頓也會繼續聽到 [stop] 為止；結束時 [onText] 與 [onError] 恰好呼叫其中一個（[cancel] 後都不呼叫）。 */
     fun start(lang: Lang, onText: (String) -> Unit, onError: (SpeechError) -> Unit)
 
     /** 說完了：停止收音並等待結果。 */

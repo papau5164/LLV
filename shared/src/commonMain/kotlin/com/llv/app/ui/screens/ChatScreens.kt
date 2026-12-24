@@ -56,6 +56,7 @@ import com.llv.app.chat.Grade
 import com.llv.app.data.Lang
 import com.llv.app.llm.LlmPurpose
 import com.llv.app.platform.SpeechError
+import com.llv.app.platform.joinSpeech
 import com.llv.app.platform.rememberSpeechInput
 import com.llv.app.ui.AppState
 import com.llv.app.ui.ChatText
@@ -386,7 +387,7 @@ private fun InputBar(state: AppState, c: Conversation, enabled: Boolean) {
             }
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(
-                    value = if (speech.listening) (text + speech.partial) else text,
+                    value = if (speech.listening) joinSpeech(text, speech.partial, c.lang.spaced) else text,
                     onValueChange = { text = it },
                     readOnly = speech.listening,
                     placeholder = { Text(UiText.t(ChatText.INPUT_HINT)) },
@@ -427,7 +428,7 @@ private fun InputBar(state: AppState, c: Conversation, enabled: Boolean) {
                         speech.start(
                             c.lang,
                             // 接在已輸入的文字後面，可以分幾次說
-                            onText = { heard -> text = if (text.isBlank()) heard else text.trimEnd() + (if (c.lang.spaced) " " else "") + heard },
+                            onText = { heard -> text = joinSpeech(text, heard, c.lang.spaced) },
                             onError = { error = it }
                         )
                         try {
